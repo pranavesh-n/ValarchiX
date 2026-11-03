@@ -75,13 +75,39 @@ export default function RootLayout({
             
             {/* Universal Footer Disclaimer */}
             <footer className="border-t border-border-navy bg-footer-bg py-6 pb-28 md:pb-8 px-4 sm:px-6 md:px-8 lg:px-10 text-center text-xs text-muted-grey mt-auto">
-              <div className="max-w-[1680px] mx-auto space-y-2">
+              <div className="max-w-[1680px] mx-auto space-y-3 flex flex-col items-center">
                 <p className="font-semibold text-emerald">
                   💡 &ldquo;We don&apos;t tell what to pick, we tell how to pick&rdquo;
                 </p>
                 <p className="leading-relaxed max-w-4xl mx-auto">
                   ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full <a href="/disclaimer" className="text-emerald hover:underline font-semibold">Disclaimer &amp; Legal Disclosures</a> before using the platform.
                 </p>
+                <div className="pt-2 flex items-center justify-center gap-3">
+                  <a
+                    href="https://sellwithboost.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dark:hidden inline-block transition-opacity hover:opacity-85"
+                  >
+                    <img
+                      src="https://sellwithboost.com/badge/listing.svg"
+                      alt="Listed on Sell With boost"
+                      style={{ height: "40px", width: "auto" }}
+                    />
+                  </a>
+                  <a
+                    href="https://sellwithboost.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hidden dark:inline-block transition-opacity hover:opacity-85"
+                  >
+                    <img
+                      src="https://sellwithboost.com/badge/listing-dark.svg"
+                      alt="Listed on Sell With boost"
+                      style={{ height: "40px", width: "auto" }}
+                    />
+                  </a>
+                </div>
                 <p>© {new Date().getFullYear()} ValarchiX. All rights reserved.</p>
               </div>
             </footer>

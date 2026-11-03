@@ -182,6 +182,34 @@ export default function HomePage() {
                 <ChevronRight size={14} />
               </Link>
             </div>
+
+            {/* Sell With Boost Listing Badge */}
+            <div className="pt-2 flex items-center gap-3">
+              <a
+                href="https://sellwithboost.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dark:hidden inline-block transition-opacity hover:opacity-85"
+              >
+                <img
+                  src="https://sellwithboost.com/badge/listing.svg"
+                  alt="Listed on Sell With boost"
+                  style={{ height: "40px", width: "auto" }}
+                />
+              </a>
+              <a
+                href="https://sellwithboost.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden dark:inline-block transition-opacity hover:opacity-85"
+              >
+                <img
+                  src="https://sellwithboost.com/badge/listing-dark.svg"
+                  alt="Listed on Sell With boost"
+                  style={{ height: "40px", width: "auto" }}
+                />
+              </a>
+            </div>
           </div>
 
           {/* Right Column: 3 Live Proof Pillars */}
