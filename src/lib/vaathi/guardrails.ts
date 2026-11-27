@@ -11,7 +11,7 @@ export interface GuardrailResult {
 
 const STOCK_TIP_REGEX = /\b(which|what|best|should i|recommend|buy|sell|target|price)\b.*\b(stock|shares?|equity|nifty|sensex|ipo|tata|reliance|infosys|hdfc)\b/i;
 const CRYPTO_FO_REGEX = /\b(crypto|bitcoin|btc|ethereum|eth|futures|options|f&o|intraday|forex|binary|trading)\b/i;
-const GREETING_REGEX = /^(hi+|hello+|hey+|vanakkam+|good (morning|afternoon|evening)|namaste)\b/i;
+const GREETING_REGEX = /^(hi+|hello+|hey+|vanakkam+|namaste|good\s+(morning|afternoon|evening))(\s+(there|vaathi))?[!.,\s]*$/i;
 
 export function evaluatePreLLMGuardrail(userQuery: string): GuardrailResult {
   const query = userQuery.trim();

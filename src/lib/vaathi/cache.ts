@@ -71,9 +71,12 @@ for (const faq of STATIC_FAQS) {
 
 export function checkSemanticCache(userQuery: string): CacheEntry | null {
   const normalized = userQuery.toLowerCase().trim().replace(/[^\w\s]/gi, "");
+  if (!normalized || normalized.length > 50 || normalized.split(/\s+/).length > 7) {
+    return null;
+  }
 
   for (const [kw, entry] of FAQ_CACHE.entries()) {
-    if (normalized === kw || normalized.includes(kw)) {
+    if (normalized === kw) {
       return entry;
     }
   }

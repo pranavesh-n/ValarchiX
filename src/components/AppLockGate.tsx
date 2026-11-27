@@ -6,7 +6,8 @@ import { signOutUser, getCurrentUserSession } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import {
-  hashPin,
+  createSaltedPinHash,
+  verifyPinHash,
   getUserPasscodeKey,
   getUserLockEnabledKey,
   checkIsAppLockedSync,
@@ -17,6 +18,12 @@ import {
   setCachedUserInfo,
   disableAllPasscodes,
 } from "@/lib/passcode";
+
+const PIN_ATTEMPTS_KEY = "valarchix_app_pin_attempts";
+const PIN_LOCKOUT_UNTIL_KEY = "valarchix_app_pin_lockout_until";
+const MAX_PIN_ATTEMPTS = 5;
+const BASE_LOCKOUT_MS = 30_000;
+const MAX_LOCKOUT_MS = 15 * 60_000;
 
 const KEYPAD_DIGITS = [
   { num: "1", sub: "" },
@@ -47,6 +54,28 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
   const [errorMsg, setErrorMsg] = useState("");
   const [shake, setShake] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+  // Sync persisted PIN lockout countdown
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const updateCountdown = () => {
+      const until = Number(localStorage.getItem(PIN_LOCKOUT_UNTIL_KEY) || "0");
+      const remaining = Math.ceil((until - Date.now()) / 1000);
+      if (remaining > 0) {
+        setLockoutSeconds(remaining);
+        setErrorMsg(`Too many failed attempts. Try again in ${remaining}s.`);
+      } else {
+        setLockoutSeconds((prev) => {
+          if (prev > 0) setErrorMsg("");
+          return 0;
+        });
+      }
+    };
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [isLocked]);
 
   // Read active theme on client
   useEffect(() => {
@@ -137,6 +166,15 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
   const processPinEntry = useCallback(
     async (enteredPin: string) => {
       try {
+        const lockoutUntil = Number(localStorage.getItem(PIN_LOCKOUT_UNTIL_KEY) || "0");
+        if (Date.now() < lockoutUntil) {
+          const remaining = Math.ceil((lockoutUntil - Date.now()) / 1000);
+          setLockoutSeconds(remaining);
+          setErrorMsg(`Too many failed attempts. Try again in ${remaining}s.`);
+          setPinInput("");
+          return;
+        }
+
         const currentS = session || (await getCurrentUserSession());
         const activeUserId =
           currentS?.user?.id ||
@@ -145,18 +183,35 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
             : null);
 
         let savedPinHash: string | null = null;
+        let usedUserKey = false;
 
         if (activeUserId) {
           savedPinHash = localStorage.getItem(getUserPasscodeKey(activeUserId));
+          usedUserKey = Boolean(savedPinHash);
         }
 
         if (!savedPinHash) {
           savedPinHash = localStorage.getItem("valarchix_app_pin");
         }
 
-        const hashedInput = await hashPin(enteredPin);
+        const isValid = savedPinHash ? await verifyPinHash(enteredPin, savedPinHash) : false;
 
-        if (savedPinHash && (hashedInput === savedPinHash || enteredPin === savedPinHash)) {
+        if (isValid) {
+          localStorage.removeItem(PIN_ATTEMPTS_KEY);
+          localStorage.removeItem(PIN_LOCKOUT_UNTIL_KEY);
+          setLockoutSeconds(0);
+
+          // Upgrade legacy unsalted hash to salted v2 format on successful verify
+          if (savedPinHash && !savedPinHash.startsWith("v2:")) {
+            const upgradedHash = await createSaltedPinHash(enteredPin);
+            if (activeUserId && usedUserKey) {
+              localStorage.setItem(getUserPasscodeKey(activeUserId), upgradedHash);
+            }
+            if (localStorage.getItem("valarchix_app_pin")) {
+              localStorage.setItem("valarchix_app_pin", upgradedHash);
+            }
+          }
+
           setAppUnlockedInSession(true);
           setIsSuccess(true);
           setErrorMsg("");
@@ -168,10 +223,26 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
           }, 180);
           return;
         } else {
+          const attempts = Number(localStorage.getItem(PIN_ATTEMPTS_KEY) || "0") + 1;
+          localStorage.setItem(PIN_ATTEMPTS_KEY, String(attempts));
+
           setShake(true);
           setTimeout(() => setShake(false), 500);
-          setErrorMsg("Incorrect PIN. Please try again.");
           setPinInput("");
+
+          if (attempts >= MAX_PIN_ATTEMPTS) {
+            const durationMs = Math.min(
+              BASE_LOCKOUT_MS * Math.pow(2, attempts - MAX_PIN_ATTEMPTS),
+              MAX_LOCKOUT_MS
+            );
+            const until = Date.now() + durationMs;
+            localStorage.setItem(PIN_LOCKOUT_UNTIL_KEY, String(until));
+            const remaining = Math.ceil(durationMs / 1000);
+            setLockoutSeconds(remaining);
+            setErrorMsg(`Too many failed attempts. Try again in ${remaining}s.`);
+          } else {
+            setErrorMsg(`Incorrect PIN. ${MAX_PIN_ATTEMPTS - attempts} attempts remaining.`);
+          }
         }
       } catch (err) {
         console.error("PIN verification error:", err);
@@ -184,6 +255,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
 
   const handleDigitClick = useCallback(
     (digit: string) => {
+      if (lockoutSeconds > 0) return;
       setPinInput((prev) => {
         if (prev.length >= 4) return prev;
         const next = prev + digit;
@@ -194,7 +266,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
         return next;
       });
     },
-    [processPinEntry]
+    [lockoutSeconds, processPinEntry]
   );
 
   const handleDelete = useCallback(() => {
@@ -204,6 +276,8 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
 
   const handleSignOutToReset = useCallback(async () => {
     disableAllPasscodes();
+    localStorage.removeItem(PIN_ATTEMPTS_KEY);
+    localStorage.removeItem(PIN_LOCKOUT_UNTIL_KEY);
     localStorage.removeItem("valarchix_active_user_id");
     localStorage.removeItem("valarchix_cached_first_name");
     sessionStorage.removeItem("valarchix_login_toast_shown");

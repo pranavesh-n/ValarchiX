@@ -30,12 +30,21 @@ export async function signOutUser() {
   // 1. Synchronous storage cleanup first
   if (typeof window !== "undefined") {
     Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith("sb-") || key.includes("supabase") || key.includes("VALARCHIX_VAULT_")) {
+      if (
+        key.startsWith("sb-") ||
+        key.includes("supabase") ||
+        key.includes("VALARCHIX_VAULT_") ||
+        key.startsWith("valarchix_app_")
+      ) {
         localStorage.removeItem(key);
       }
     });
     localStorage.removeItem("VALARCHIX_DEMO_SESSION");
     localStorage.removeItem("VALARCHIX_DIGITAL_TWIN");
+    localStorage.removeItem("VALARCHIX_DNA_SESSIONS");
+    localStorage.removeItem("VALARCHIX_USER_GOALS");
+    localStorage.removeItem("valarchix_active_user_id");
+    localStorage.removeItem("valarchix_cached_first_name");
     localStorage.removeItem("sb-access-token");
     localStorage.removeItem("sb-refresh-token");
     sessionStorage.clear();
@@ -54,14 +63,13 @@ export async function signOutUser() {
 export async function getCurrentUserSession() {
   const supabase = createClient();
   try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    if (!error && session?.user) {
-      return session;
-    }
+    // Always verify JWT authenticity with Supabase Auth server first
     const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (!userError && user) {
-      return { user } as any;
+    if (userError || !user) {
+      return null;
     }
+    const { data: { session } } = await supabase.auth.getSession();
+    return session ? { ...session, user } : ({ user } as any);
   } catch (err) {
     console.warn("Supabase session check:", err);
   }
@@ -268,11 +276,14 @@ export async function saveFinancialDnaSession(sessionRecord: {
     try {
       const supabase = createClient();
       const rowKey = `${session.user.id}:dna:${sessionRecord.id}`;
-      await supabase.from("digital_twins").upsert({
+      const { error } = await supabase.from("digital_twins").upsert({
         user_id: rowKey,
         encrypted_payload: JSON.stringify(recordWithUser),
         updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
+      if (error) {
+        console.warn("Supabase session row upsert error:", error);
+      }
     } catch (err) {
       console.warn("Supabase session row save error:", err);
     }
@@ -395,11 +406,14 @@ export async function saveUserGoals(goals: any[]): Promise<boolean> {
   if (session?.user?.id) {
     try {
       const supabase = createClient();
-      await supabase.from("digital_twins").upsert({
+      const { error } = await supabase.from("digital_twins").upsert({
         user_id: `${session.user.id}:goals`,
         encrypted_payload: JSON.stringify(goals),
         updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
+      if (error) {
+        console.warn("Supabase goals upsert error:", error);
+      }
     } catch (err) {
       console.warn("Goals database save error:", err);
     }

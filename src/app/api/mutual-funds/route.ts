@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { checkRateLimit } from "@/lib/api/rate-limit";
+import { readCachedSchemesSync } from "@/lib/api/amfi";
+
+const CACHE_HEADER = "public, s-maxage=3600, stale-while-revalidate=86400";
 
 function parseDateString(dateStr: string): Date {
   const [day, month, year] = dateStr.split("-").map(Number);
@@ -8,91 +10,115 @@ function parseDateString(dateStr: string): Date {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(req, "/api/mutual-funds", 60, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const query = searchParams.get("q");
   const code = searchParams.get("code");
 
   // Case 1: Search Query (Direct lookup in official AMFI cache)
-  if (query) {
+  if (query !== null) {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      return NextResponse.json({ error: "Search query cannot be empty" }, { status: 400, headers: rl.headers });
+    }
+    if (trimmedQuery.length > 100) {
+      return NextResponse.json({ error: "Search query too long (max 100 characters)" }, { status: 400, headers: rl.headers });
+    }
+
     try {
-      const cachePath = path.join(process.cwd(), "schemes-cache.json");
-      if (fs.existsSync(cachePath)) {
-        const raw = fs.readFileSync(cachePath, "utf-8");
-        const cached = JSON.parse(raw);
-        if (cached.data && Array.isArray(cached.data)) {
-          const queryWords = query.toLowerCase().split(/\s+/).filter(Boolean);
-          const matches = cached.data
-            .filter((s: any) => {
-              const nameLower = s.name.toLowerCase();
-              return queryWords.every(word => nameLower.includes(word));
-            })
-            .slice(0, 10)
-            .map((s: any) => ({
-              schemeCode: s.code,
-              schemeName: s.name
-            }));
-          return NextResponse.json(matches);
-        }
+      const cachedSchemes = readCachedSchemesSync();
+      if (cachedSchemes) {
+        const queryWords = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean);
+        const matches = cachedSchemes
+          .filter((s) => {
+            const nameLower = s.name.toLowerCase();
+            return queryWords.every((word) => nameLower.includes(word));
+          })
+          .slice(0, 10)
+          .map((s) => ({
+            schemeCode: s.code,
+            schemeName: s.name,
+          }));
+        return NextResponse.json(matches, {
+          headers: { ...rl.headers, "Cache-Control": CACHE_HEADER },
+        });
       }
-      
+
       // Fallback: search via mfapi.in if cache is not available
-      const res = await fetch(`https://api.mfapi.in/mf/search?q=${encodeURIComponent(query)}`);
+      const res = await fetch(`https://api.mfapi.in/mf/search?q=${encodeURIComponent(trimmedQuery)}`, {
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) {
+        throw new Error(`Upstream search returned ${res.status}`);
+      }
       const data = await res.json();
-      
-      // Map properties cleanly to fit standard format
-      const formatted = data.map((item: any) => ({
-        schemeCode: item.schemeCode,
-        schemeName: item.schemeName
-      }));
-      
-      return NextResponse.json(formatted.slice(0, 10)); // Limit to top 10 search matches
+
+      const formatted = Array.isArray(data)
+        ? data.slice(0, 10).map((item: { schemeCode: number; schemeName: string }) => ({
+            schemeCode: item.schemeCode,
+            schemeName: item.schemeName,
+          }))
+        : [];
+
+      return NextResponse.json(formatted, {
+        headers: { ...rl.headers, "Cache-Control": CACHE_HEADER },
+      });
     } catch (err) {
-      return NextResponse.json({ error: "Failed to fetch search results" }, { status: 500 });
+      console.error("Failed to fetch search results:", err);
+      return NextResponse.json(
+        { error: "Failed to fetch search results" },
+        { status: 500, headers: rl.headers }
+      );
     }
   }
 
   // Case 2: Fund Details Calculations Proxy (Computes CAGRs and Volatilities on Backend)
-  if (code) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s timeout
+  if (code !== null) {
+    if (!/^\d+$/.test(code)) {
+      return NextResponse.json(
+        { error: "Invalid scheme code. Must be numeric." },
+        { status: 400, headers: rl.headers }
+      );
+    }
 
-      const res = await fetch(`https://api.mfapi.in/mf/${code}`, { signal: controller.signal });
-      clearTimeout(timeoutId);
+    try {
+      const res = await fetch(`https://api.mfapi.in/mf/${code}`, {
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) {
+        if (res.status === 404) {
+          return NextResponse.json({ error: "No scheme data found" }, { status: 404, headers: rl.headers });
+        }
+        throw new Error(`Upstream scheme API returned ${res.status}`);
+      }
       const rawJson = await res.json();
 
       if (!rawJson.data || rawJson.data.length === 0) {
-        return NextResponse.json({ error: "No scheme data found" }, { status: 404 });
+        return NextResponse.json({ error: "No scheme data found" }, { status: 404, headers: rl.headers });
       }
 
       // Sort chronological (oldest first)
       const sortedData = rawJson.data
-        .map((p: any) => ({ date: p.date, nav: Number(p.nav) }))
-        .sort((a: any, b: any) => parseDateString(a.date).getTime() - parseDateString(b.date).getTime());
+        .map((p: { date: string; nav: string | number }) => ({ date: p.date, nav: Number(p.nav) }))
+        .sort((a: { date: string }, b: { date: string }) => parseDateString(a.date).getTime() - parseDateString(b.date).getTime());
 
       const latestPoint = sortedData[sortedData.length - 1];
       let currentNav = latestPoint.nav;
 
-      // Look up current NAV in official AMFI cache for 100% accuracy
-      let amfiNav: number | null = null;
-      try {
-        const cachePath = path.join(process.cwd(), "schemes-cache.json");
-        if (fs.existsSync(cachePath)) {
-          const cached = JSON.parse(fs.readFileSync(cachePath, "utf-8"));
-          const matched = cached.data?.find((s: any) => s.code === Number(code));
-          if (matched && matched.nav !== null) {
-            amfiNav = matched.nav;
-          }
-        }
-      } catch (err) {
-        console.error("Failed to read AMFI cache for NAV override", err);
-      }
-
-      if (amfiNav !== null) {
-        currentNav = amfiNav;
-        // Also update the latest point in sortedData so the charts show the official current NAV
+      // Look up current NAV in official AMFI cache for accuracy
+      const cachedSchemes = readCachedSchemesSync();
+      const matched = cachedSchemes?.find((s) => s.code === Number(code));
+      if (matched && matched.nav !== null) {
+        currentNav = matched.nav;
         if (sortedData.length > 0) {
-          sortedData[sortedData.length - 1].nav = amfiNav;
+          sortedData[sortedData.length - 1].nav = matched.nav;
         }
       }
 
@@ -174,28 +200,36 @@ export async function GET(req: NextRequest) {
         downSampledChartData.push(latestPoint);
       }
 
-      return NextResponse.json({
-        meta: {
-          fund_house: rawJson.meta.fund_house,
-          scheme_category: rawJson.meta.scheme_category,
-          scheme_code: rawJson.meta.scheme_code,
-          scheme_name: rawJson.meta.scheme_name,
+      return NextResponse.json(
+        {
+          meta: {
+            fund_house: rawJson.meta.fund_house,
+            scheme_category: rawJson.meta.scheme_category,
+            scheme_code: rawJson.meta.scheme_code,
+            scheme_name: rawJson.meta.scheme_name,
+          },
+          currentNav,
+          cagr1Y: cagr1Y ? Math.round(cagr1Y * 100) / 100 : null,
+          cagr3Y: cagr3Y ? Math.round(cagr3Y * 100) / 100 : null,
+          cagr5Y: cagr5Y ? Math.round(cagr5Y * 100) / 100 : null,
+          volatility: Math.round(volatility * 100) / 100,
+          sharpe: Math.round(sharpe * 100) / 100,
+          sortino: Math.round(sortino * 100) / 100,
+          downSampledChartData,
         },
-        currentNav,
-        cagr1Y: cagr1Y ? Math.round(cagr1Y * 100) / 100 : null,
-        cagr3Y: cagr3Y ? Math.round(cagr3Y * 100) / 100 : null,
-        cagr5Y: cagr5Y ? Math.round(cagr5Y * 100) / 100 : null,
-        volatility: Math.round(volatility * 100) / 100,
-        sharpe: Math.round(sharpe * 100) / 100,
-        sortino: Math.round(sortino * 100) / 100,
-        downSampledChartData,
-      });
+        {
+          headers: { ...rl.headers, "Cache-Control": CACHE_HEADER },
+        }
+      );
 
     } catch (err) {
       console.error("Failed to parse scheme details", err);
-      return NextResponse.json({ error: "Failed to retrieve fund details" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to retrieve fund details" },
+        { status: 500, headers: rl.headers }
+      );
     }
   }
 
-  return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+  return NextResponse.json({ error: "Missing parameters" }, { status: 400, headers: rl.headers });
 }

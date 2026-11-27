@@ -32,6 +32,8 @@ export default function PortfolioIntelligencePage() {
     return new Promise<any>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.integrity = "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+      script.crossOrigin = "anonymous";
       script.onload = () => resolve(win.XLSX);
       script.onerror = reject;
       document.head.appendChild(script);

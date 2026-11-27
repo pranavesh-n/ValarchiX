@@ -87,7 +87,8 @@ function sha256Sync(ascii: string): string {
   return result;
 }
 
-export async function hashPin(pin: string): Promise<string> {
+export async function hashPin(pin: string, salt?: string): Promise<string> {
+  const input = salt ? `${salt}:${pin}` : pin;
   try {
     if (
       typeof window !== "undefined" &&
@@ -96,7 +97,7 @@ export async function hashPin(pin: string): Promise<string> {
       typeof window.crypto.subtle.digest === "function"
     ) {
       const encoder = new TextEncoder();
-      const data = encoder.encode(pin);
+      const data = encoder.encode(input);
       const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -104,7 +105,35 @@ export async function hashPin(pin: string): Promise<string> {
   } catch (err) {
     console.warn("WebCrypto subtle digest not available or failed, falling back to JS SHA-256:", err);
   }
-  return sha256Sync(pin);
+  return sha256Sync(input);
+}
+
+function generatePinSalt(): string {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+}
+
+export async function createSaltedPinHash(pin: string): Promise<string> {
+  const salt = generatePinSalt();
+  const digest = await hashPin(pin, salt);
+  return `v2:${salt}:${digest}`;
+}
+
+export async function verifyPinHash(enteredPin: string, savedPinHash: string): Promise<boolean> {
+  if (!savedPinHash) return false;
+  if (savedPinHash.startsWith("v2:")) {
+    const parts = savedPinHash.split(":");
+    if (parts.length !== 3 || !parts[1] || !parts[2]) return false;
+    const digest = await hashPin(enteredPin, parts[1]);
+    return digest === parts[2];
+  }
+  // Backward-compatible verification for legacy unsalted SHA-256 hashes (no plaintext fallback)
+  const legacyDigest = await hashPin(enteredPin);
+  return legacyDigest === savedPinHash;
 }
 
 export function getUserPasscodeKey(userId: string): string {

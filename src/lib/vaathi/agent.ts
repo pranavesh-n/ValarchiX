@@ -42,7 +42,9 @@ export function createVaathiAgent(overrideModel?: string) {
   const googleApiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
 
   if (isGeminiModel(overrideModel) || (!groqApiKey && googleApiKey)) {
-    const modelName = overrideModel || process.env.GEMINI_MODEL || "gemini-flash-latest";
+    const modelName = isGeminiModel(overrideModel)
+      ? overrideModel!
+      : (process.env.GEMINI_MODEL || "gemini-flash-latest");
     const geminiLlm = new ChatGoogleGenerativeAI({
       model: modelName,
       apiKey: googleApiKey,
@@ -63,7 +65,23 @@ export function createVaathiAgent(overrideModel?: string) {
     temperature: 0.5,
     maxTokens: 2048,
   });
-  return createReactAgent({ llm: groqLlm, tools: vaathiTools.slice(0, 8) });
+  return createReactAgent({ llm: groqLlm, tools: vaathiTools });
+}
+
+const LLM_TIMEOUT_MS = 30_000;
+
+async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`LLM request timed out after ${ms}ms`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -84,7 +102,9 @@ export async function executeSinglePassVaathi(
     if (!googleApiKey) {
       throw new Error("GOOGLE_API_KEY is not configured in environment variables.");
     }
-    const modelName = overrideModel || process.env.GEMINI_MODEL || "gemini-flash-latest";
+    const modelName = isGeminiModel(overrideModel)
+      ? overrideModel!
+      : (process.env.GEMINI_MODEL || "gemini-flash-latest");
     llm = new ChatGoogleGenerativeAI({
       model: modelName,
       apiKey: googleApiKey,
@@ -98,16 +118,16 @@ export async function executeSinglePassVaathi(
       apiKey: groqApiKey,
       temperature: 0.5,
       maxTokens: 2048,
-    }).bindTools(vaathiTools.slice(0, 8));
+    }).bindTools(vaathiTools);
   } else {
     throw new Error("No AI API key found. Please configure GROQ_API_KEY or GOOGLE_API_KEY.");
   }
 
   // Token-Optimized Memory: Sliding Window (Last 4 Messages) + Key Entity Extraction
   const formatted = formatOptimizedMemory(messages, VAATHI_SYSTEM_PROMPT, 4);
-  
-  // Call 1: Single LLM API Request (0.6s)
-  const response = await llm.invoke(formatted);
+
+  // Call 1: Single LLM API Request with 30s timeout
+  const response: any = await invokeWithTimeout(llm.invoke(formatted));
 
   const toolsUsedNames: string[] = [];
   const calculations: string[] = [];
@@ -167,8 +187,8 @@ export async function executeSinglePassVaathi(
               .map(([k, v]) => `- **${k.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}**: ${typeof v === "number" ? "₹" + v.toLocaleString("en-IN") : String(v)}`);
             calculations.push(`**${tc.name.replace("Calc", " Calculator")} Result:**\n${formattedLines.join("\n")}`);
           }
-        } catch {
-          // Tool fallback
+        } catch (toolErr) {
+          console.error(`Vaathi tool ${tc.name} failed:`, toolErr);
         }
       }
     }
@@ -179,6 +199,11 @@ export async function executeSinglePassVaathi(
     finalContent = response.content + (calculations.length > 0 ? "\n\n" + calculations.join("\n\n") : "");
   } else {
     finalContent = calculations.join("\n\n");
+  }
+
+  if (!finalContent.trim()) {
+    finalContent =
+      "I ran into an issue completing that calculation. Please verify your input numbers or try the ValarchiX calculators directly.";
   }
 
   return {

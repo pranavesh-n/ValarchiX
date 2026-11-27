@@ -132,6 +132,8 @@ export default function PortfolioAnalyzer() {
     return new Promise<any>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      script.integrity = "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e";
+      script.crossOrigin = "anonymous";
       script.onload = () => {
         const pdfjs = win["pdfjs-dist/build/pdf"];
         pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -149,6 +151,8 @@ export default function PortfolioAnalyzer() {
     return new Promise<any>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.integrity = "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+      script.crossOrigin = "anonymous";
       script.onload = () => {
         resolve(win.XLSX);
       };

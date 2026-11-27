@@ -42,7 +42,7 @@ import {
 } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import {
-  hashPin,
+  createSaltedPinHash,
   getUserPasscodeKey,
   getUserLockEnabledKey,
   getUserSessionUnlockedKey,
@@ -50,6 +50,14 @@ import {
   setCachedUserInfo,
   setAppUnlockedInSession
 } from "@/lib/passcode";
+
+const escapeHtml = (value: unknown): string =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const KEYPAD_DIGITS = [
   { num: "1", sub: "" },
@@ -542,7 +550,7 @@ export default function ProfilePage() {
     if (nextPin.length === 4) {
       if (session?.user) {
         const userId = session.user.id;
-        const hashed = await hashPin(nextPin);
+        const hashed = await createSaltedPinHash(nextPin);
         localStorage.setItem(getUserPasscodeKey(userId), hashed);
         localStorage.setItem(getUserLockEnabledKey(userId), "true");
         sessionStorage.setItem(getUserSessionUnlockedKey(userId), "true");
@@ -847,11 +855,14 @@ export default function ProfilePage() {
                           if (!dna) return;
                           const snapshot = dna.snapshot || {};
                           const fmtINR = (v: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(v || 0);
+                          const analyzedDate = escapeHtml(
+                            new Date(s.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                          );
                           const reportHtml = `
                             <!DOCTYPE html>
                             <html>
                               <head>
-                                <title>ValarchiX Financial DNA Report - ${dna.overallScore}/100</title>
+                                <title>ValarchiX Financial DNA Report - ${escapeHtml(dna.overallScore)}/100</title>
                                 <style>
                                   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B0F19; color: #F1F5F9; padding: 40px; margin: 0; }
                                   .container { max-width: 820px; margin: 0 auto; background: #111827; border: 1px solid #1F2937; border-radius: 20px; padding: 36px; }
@@ -884,20 +895,20 @@ export default function ProfilePage() {
                                       <div class="logo">ValarchiX Financial DNA Diagnostic</div>
                                       <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;">Historical Session Analysis</div>
                                     </div>
-                                    <div class="badge">Grade ${dna.grade} • Score ${dna.overallScore}/100</div>
+                                    <div class="badge">Grade ${escapeHtml(dna.grade)} • Score ${escapeHtml(dna.overallScore)}/100</div>
                                   </div>
                                   <div class="score-box">
                                     <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #94A3B8; font-weight: 800;">Diagnostic Result</div>
-                                    <div class="score-num">${dna.overallScore}<span style="font-size: 24px; color: #64748B;"> / 100</span></div>
-                                    <div style="display: inline-block; background: #312E81; color: #A5B4FC; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 8px;">${dna.status}</div>
-                                    <p style="color: #CBD5E1; font-size: 13px; max-width: 620px; margin: 8px auto 0;">${dna.summaryText}</p>
+                                    <div class="score-num">${escapeHtml(dna.overallScore)}<span style="font-size: 24px; color: #64748B;"> / 100</span></div>
+                                    <div style="display: inline-block; background: #312E81; color: #A5B4FC; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 8px;">${escapeHtml(dna.status)}</div>
+                                    <p style="color: #CBD5E1; font-size: 13px; max-width: 620px; margin: 8px auto 0;">${escapeHtml(dna.summaryText)}</p>
                                   </div>
                                   <h3 style="font-size: 12px; text-transform: uppercase; color: #94A3B8; letter-spacing: 1px; font-weight: 800; margin-bottom: 12px;">Verified Monthly Cash Flow</h3>
                                   <div class="grid">
-                                    <div class="card"><div class="card-title">Monthly Take-Home</div><div class="card-val">${fmtINR(snapshot.monthlyIncome)}</div></div>
-                                    <div class="card"><div class="card-title">Essential Needs</div><div class="card-val" style="color: #F87171;">${fmtINR(snapshot.monthlyNeeds)}</div></div>
-                                    <div class="card"><div class="card-title">Discretionary Wants</div><div class="card-val" style="color: #FBBF24;">${fmtINR(snapshot.monthlyWants)}</div></div>
-                                    <div class="card"><div class="card-title">Monthly Cash Surplus</div><div class="card-val" style="color: #34D399;">${fmtINR(snapshot.monthlySurplus)}</div></div>
+                                    <div class="card"><div class="card-title">Monthly Take-Home</div><div class="card-val">${escapeHtml(fmtINR(snapshot.monthlyIncome))}</div></div>
+                                    <div class="card"><div class="card-title">Essential Needs</div><div class="card-val" style="color: #F87171;">${escapeHtml(fmtINR(snapshot.monthlyNeeds))}</div></div>
+                                    <div class="card"><div class="card-title">Discretionary Wants</div><div class="card-val" style="color: #FBBF24;">${escapeHtml(fmtINR(snapshot.monthlyWants))}</div></div>
+                                    <div class="card"><div class="card-title">Monthly Cash Surplus</div><div class="card-val" style="color: #34D399;">${escapeHtml(fmtINR(snapshot.monthlySurplus))}</div></div>
                                   </div>
                                   ${dna.pillars && Array.isArray(dna.pillars) ? `
                                     <h3 style="font-size: 12px; text-transform: uppercase; color: #94A3B8; letter-spacing: 1px; font-weight: 800; margin-bottom: 12px;">8 Mathematical Pillars</h3>
@@ -905,18 +916,18 @@ export default function ProfilePage() {
                                       ${dna.pillars.map((p: any) => `
                                         <div class="pillar-row">
                                           <div>
-                                            <strong style="font-size: 14px;">${p.name}</strong>
-                                            <div style="font-size: 12px; color: #94A3B8;">${p.statusText} • ${p.keyMetricLabel}: <strong>${p.keyMetricValue}</strong></div>
+                                            <strong style="font-size: 14px;">${escapeHtml(p.name)}</strong>
+                                            <div style="font-size: 12px; color: #94A3B8;">${escapeHtml(p.statusText)} • ${escapeHtml(p.keyMetricLabel)}: <strong>${escapeHtml(p.keyMetricValue)}</strong></div>
                                           </div>
                                           <div style="text-align: right;">
-                                            <span style="font-weight: 900; font-size: 16px; color: ${p.score >= 80 ? '#34D399' : p.score >= 60 ? '#FBBF24' : '#F87171'}">${p.score} pts</span>
+                                            <span style="font-weight: 900; font-size: 16px; color: ${p.score >= 80 ? '#34D399' : p.score >= 60 ? '#FBBF24' : '#F87171'}">${escapeHtml(p.score)} pts</span>
                                           </div>
                                         </div>
                                       `).join('')}
                                     </div>
                                   ` : ''}
                                   <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #1F2937; text-align: center; font-size: 11px; color: #64748B;">
-                                    Analyzed on ${new Date(s.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                                    Analyzed on ${analyzedDate}
                                   </div>
                                   <div style="text-align: center;">
                                     <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>

@@ -1,21 +1,39 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 
+function calcSipFV(monthly: number, monthlyRate: number, months: number): number {
+  if (months <= 0 || monthly <= 0) return 0;
+  if (monthlyRate === 0) return monthly * months;
+  return monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+}
+
+function calcSipRequired(target: number, monthlyRate: number, months: number): number {
+  if (target <= 0 || months <= 0) return 0;
+  if (monthlyRate === 0) return target / months;
+  return (target * monthlyRate) / (Math.pow(1 + monthlyRate, months) - 1) / (1 + monthlyRate);
+}
+
+function calcEmi(principal: number, monthlyRate: number, months: number): number {
+  if (principal <= 0 || months <= 0) return 0;
+  if (monthlyRate === 0) return principal / months;
+  return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+}
+
 /**
  * SIP Calculator Tool
  * Calculates future value of a monthly SIP investment
  */
 export const sipCalculator = tool(
   async ({ monthlyAmount, annualReturn, years, stepUpPercent }) => {
+    const safeYears = Math.max(0, years);
     const monthlyRate = annualReturn / 100 / 12;
-    const months = years * 12;
+    const months = safeYears * 12;
     let totalInvested = 0;
     let futureValue = 0;
 
     if (stepUpPercent && stepUpPercent > 0) {
-      // Step-up SIP: increase monthly amount by stepUpPercent every year
       let currentMonthly = monthlyAmount;
-      for (let year = 0; year < years; year++) {
+      for (let year = 0; year < safeYears; year++) {
         for (let m = 0; m < 12; m++) {
           totalInvested += currentMonthly;
           futureValue = (futureValue + currentMonthly) * (1 + monthlyRate);
@@ -23,21 +41,20 @@ export const sipCalculator = tool(
         currentMonthly *= (1 + stepUpPercent / 100);
       }
     } else {
-      // Regular SIP
       totalInvested = monthlyAmount * months;
-      futureValue = monthlyAmount * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+      futureValue = calcSipFV(monthlyAmount, monthlyRate, months);
     }
 
     const wealthGained = futureValue - totalInvested;
     return JSON.stringify({
       monthlyAmount,
       annualReturn,
-      years,
+      years: safeYears,
       stepUpPercent: stepUpPercent || 0,
       totalInvested: Math.round(totalInvested),
       futureValue: Math.round(futureValue),
       wealthGained: Math.round(wealthGained),
-      multiplesOfInvestment: (futureValue / totalInvested).toFixed(2) + "x"
+      multiplesOfInvestment: (totalInvested > 0 ? futureValue / totalInvested : 0).toFixed(2) + "x"
     });
   },
   {
@@ -58,15 +75,16 @@ export const sipCalculator = tool(
  */
 export const lumpsumCalculator = tool(
   async ({ amount, annualReturn, years }) => {
-    const futureValue = amount * Math.pow(1 + annualReturn / 100, years);
+    const safeYears = Math.max(0, years);
+    const futureValue = amount * Math.pow(1 + annualReturn / 100, safeYears);
     const wealthGained = futureValue - amount;
     return JSON.stringify({
       investedAmount: amount,
       annualReturn,
-      years,
+      years: safeYears,
       futureValue: Math.round(futureValue),
       wealthGained: Math.round(wealthGained),
-      multiplesOfInvestment: (futureValue / amount).toFixed(2) + "x"
+      multiplesOfInvestment: (amount > 0 ? futureValue / amount : 0).toFixed(2) + "x"
     });
   },
   {
@@ -86,9 +104,10 @@ export const lumpsumCalculator = tool(
  */
 export const compoundInterestCalc = tool(
   async ({ principal, rate, years }) => {
+    const safeYears = Math.max(0, years);
     const breakdown = [];
     let amount = principal;
-    for (let y = 1; y <= years; y++) {
+    for (let y = 1; y <= safeYears; y++) {
       const interest = amount * (rate / 100);
       amount += interest;
       breakdown.push({
@@ -99,15 +118,17 @@ export const compoundInterestCalc = tool(
       });
     }
     const totalInterest = Math.round(amount - principal);
-    const doublingTime = Math.round(72 / rate * 10) / 10;
+    const doublingTime = rate > 0 ? Math.round((72 / rate) * 10) / 10 : 0;
     return JSON.stringify({
       principal,
       rate,
-      years,
+      years: safeYears,
       finalAmount: Math.round(amount),
       totalInterest,
       doublingTimeYears: doublingTime,
-      ruleOf72: `At ${rate}% your money doubles every ~${doublingTime} years`,
+      ruleOf72: rate > 0
+        ? `At ${rate}% your money doubles every ~${doublingTime} years`
+        : "At 0% return, your money does not double through compounding",
       yearByYear: breakdown.slice(0, 10) // First 10 years for readability
     });
   },
@@ -142,8 +163,8 @@ export const fdVsMfCompare = tool(
     const mfPostTax = mfNominal - mfTax;
     const mfReal = mfPostTax / Math.pow(1 + inflationRate / 100, years);
 
-    const fdRealCAGR = (Math.pow(fdReal / amount, 1 / years) - 1) * 100;
-    const mfRealCAGR = (Math.pow(mfReal / amount, 1 / years) - 1) * 100;
+    const fdRealCAGR = amount > 0 && years > 0 ? (Math.pow(fdReal / amount, 1 / years) - 1) * 100 : 0;
+    const mfRealCAGR = amount > 0 && years > 0 ? (Math.pow(mfReal / amount, 1 / years) - 1) * 100 : 0;
 
     return JSON.stringify({
       investedAmount: amount,
@@ -189,18 +210,17 @@ export const fdVsMfCompare = tool(
  */
 export const goalPlanner = tool(
   async ({ goalAmount, years, expectedReturn, inflationRate }) => {
-    // Inflate the goal
-    const inflatedGoal = goalAmount * Math.pow(1 + inflationRate / 100, years);
+    const safeYears = Math.max(0, years);
+    const inflatedGoal = goalAmount * Math.pow(1 + inflationRate / 100, safeYears);
     const monthlyRate = expectedReturn / 100 / 12;
-    const months = years * 12;
-    // PMT formula for SIP
-    const monthlySIP = inflatedGoal * monthlyRate / (Math.pow(1 + monthlyRate, months) - 1) / (1 + monthlyRate);
+    const months = safeYears * 12;
+    const monthlySIP = calcSipRequired(inflatedGoal, monthlyRate, months);
     const totalInvested = Math.round(monthlySIP) * months;
 
     return JSON.stringify({
       goalAmount,
       inflatedGoal: Math.round(inflatedGoal),
-      years,
+      years: safeYears,
       expectedReturn,
       inflationRate,
       requiredMonthlySIP: Math.round(monthlySIP),
@@ -225,22 +245,19 @@ export const goalPlanner = tool(
  */
 export const retirementCalc = tool(
   async ({ currentAge, retireAge, monthlyExpense, inflationRate, expectedReturn, withdrawalRate }) => {
-    const yearsToRetire = retireAge - currentAge;
+    const yearsToRetire = Math.max(0, retireAge - currentAge);
     const lifeExpectancy = 85;
-    const retirementYears = lifeExpectancy - retireAge;
+    const retirementYears = Math.max(0, lifeExpectancy - retireAge);
 
-    // Monthly expense at retirement (inflated)
     const futureMonthlyExpense = monthlyExpense * Math.pow(1 + inflationRate / 100, yearsToRetire);
     const futureAnnualExpense = futureMonthlyExpense * 12;
 
-    // Corpus needed (using withdrawal rate)
-    const safeWithdrawalRate = withdrawalRate || 4;
+    const safeWithdrawalRate = withdrawalRate && withdrawalRate > 0 ? withdrawalRate : 4;
     const corpusNeeded = futureAnnualExpense / (safeWithdrawalRate / 100);
 
-    // Monthly SIP to build this corpus
     const monthlyRate = expectedReturn / 100 / 12;
     const months = yearsToRetire * 12;
-    const monthlySIP = corpusNeeded * monthlyRate / (Math.pow(1 + monthlyRate, months) - 1) / (1 + monthlyRate);
+    const monthlySIP = calcSipRequired(corpusNeeded, monthlyRate, months);
 
     return JSON.stringify({
       currentAge,
@@ -301,12 +318,12 @@ export const taxCompare = tool(
       oldRegime: {
         taxableIncome: oldTaxableIncome,
         taxPayable: Math.round(oldTax),
-        effectiveRate: Math.round(oldTax / annualIncome * 10000) / 100 + "%"
+        effectiveRate: (annualIncome > 0 ? Math.round((oldTax / annualIncome) * 10000) / 100 : 0) + "%"
       },
       newRegime: {
         taxableIncome: newTaxableIncome,
         taxPayable: Math.round(newTax),
-        effectiveRate: Math.round(newTax / annualIncome * 10000) / 100 + "%"
+        effectiveRate: (annualIncome > 0 ? Math.round((newTax / annualIncome) * 10000) / 100 : 0) + "%"
       },
       recommendation: savings > 0
         ? `New Regime saves you ₹${Math.abs(Math.round(savings)).toLocaleString("en-IN")}`
@@ -449,11 +466,11 @@ export const epfCalc = tool(
 /** NPS Calculator Tool */
 export const npsCalc = tool(
   async ({ monthlyInvestment, currentAge = 30, retireAge = 60, expectedReturn = 10, annuityPercent = 40, annuityReturn = 6 }) => {
-    const years = retireAge - currentAge;
+    const years = Math.max(0, retireAge - currentAge);
     const months = years * 12;
     const monthlyRate = expectedReturn / 100 / 12;
     const totalInvested = monthlyInvestment * months;
-    const corpus = monthlyInvestment * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+    const corpus = calcSipFV(monthlyInvestment, monthlyRate, months);
 
     const annuityCorpus = corpus * (annuityPercent / 100);
     const lumpSumWithdrawal = corpus - annuityCorpus;
@@ -524,7 +541,7 @@ export const ssyCalc = tool(
 /** APY Calculator Tool */
 export const apyCalc = tool(
   async ({ currentAge, desiredPension }) => {
-    const yearsToContribute = 60 - currentAge;
+    const yearsToContribute = Math.max(0, 60 - currentAge);
     // Standard APY contribution matrix approximation
     const baseContributions: Record<number, Record<number, number>> = {
       1000: { 18: 42, 25: 76, 30: 116, 35: 181, 40: 291 },
@@ -646,20 +663,21 @@ export const hraExemptionCalc = tool(
 /** EMI Calculator Tool */
 export const emiCalc = tool(
   async ({ loanAmount, annualRate, tenureYears }) => {
+    const safeYears = Math.max(0, tenureYears);
     const r = annualRate / 100 / 12;
-    const n = tenureYears * 12;
-    const emi = (loanAmount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    const totalPayment = emi * n;
-    const totalInterest = totalPayment - loanAmount;
+    const n = safeYears * 12;
+    const emi = calcEmi(loanAmount, r, n);
+    const totalPayment = n > 0 ? emi * n : loanAmount;
+    const totalInterest = Math.max(0, totalPayment - loanAmount);
 
     return JSON.stringify({
       loanAmount,
       annualInterestRate: annualRate,
-      tenureYears,
+      tenureYears: safeYears,
       monthlyEmi: Math.round(emi),
       totalInterestPayable: Math.round(totalInterest),
       totalAmountPayable: Math.round(totalPayment),
-      interestToPrincipalRatio: (totalInterest / loanAmount).toFixed(2) + "x"
+      interestToPrincipalRatio: (loanAmount > 0 ? totalInterest / loanAmount : 0).toFixed(2) + "x"
     });
   },
   {
@@ -715,14 +733,11 @@ export const swpCalc = tool(
 export const costOfDelayCalc = tool(
   async ({ monthlyAmount, expectedReturn, investDurationYears, delayYears }) => {
     const monthlyRate = expectedReturn / 100 / 12;
-    
-    // Starting today
-    const totalMonths = investDurationYears * 12;
-    const fvToday = monthlyAmount * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate) * (1 + monthlyRate);
+    const totalMonths = Math.max(0, investDurationYears * 12);
+    const fvToday = calcSipFV(monthlyAmount, monthlyRate, totalMonths);
 
-    // Starting delayed
-    const delayedMonths = (investDurationYears - delayYears) * 12;
-    const fvDelayed = monthlyAmount * ((Math.pow(1 + monthlyRate, delayedMonths) - 1) / monthlyRate) * (1 + monthlyRate);
+    const delayedMonths = Math.max(0, (investDurationYears - delayYears) * 12);
+    const fvDelayed = calcSipFV(monthlyAmount, monthlyRate, delayedMonths);
 
     const costOfDelay = fvToday - fvDelayed;
 
@@ -752,11 +767,12 @@ export const costOfDelayCalc = tool(
 /** Latte Factor Calculator Tool */
 export const latteFactorCalc = tool(
   async ({ dailySpend, years = 20, expectedReturn = 12 }) => {
+    const safeYears = Math.max(0, years);
     const monthlySpend = dailySpend * 30;
     const monthlyRate = expectedReturn / 100 / 12;
-    const months = years * 12;
+    const months = safeYears * 12;
     const totalSpentOut = monthlySpend * months;
-    const futureWealthIfInvested = monthlySpend * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+    const futureWealthIfInvested = calcSipFV(monthlySpend, monthlyRate, months);
 
     return JSON.stringify({
       dailySpend,
@@ -807,22 +823,21 @@ export const emergencyFundCalc = tool(
 /** Rent vs Buy Property Calculator Tool */
 export const rentVsBuyCalc = tool(
   async ({ homePrice, monthlyRent, downPaymentPercent = 20, homeLoanRate = 8.5, tenureYears = 20, propertyAppreciation = 5, investmentReturn = 12 }) => {
+    const safeYears = Math.max(0, tenureYears);
     const downPayment = homePrice * (downPaymentPercent / 100);
-    const loanAmount = homePrice - downPayment;
+    const loanAmount = Math.max(0, homePrice - downPayment);
     const r = homeLoanRate / 100 / 12;
-    const n = tenureYears * 12;
-    const emi = (loanAmount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    const n = safeYears * 12;
+    const emi = calcEmi(loanAmount, r, n);
 
-    // Buy option final home value
-    const finalHomeValue = homePrice * Math.pow(1 + propertyAppreciation / 100, tenureYears);
+    const finalHomeValue = homePrice * Math.pow(1 + propertyAppreciation / 100, safeYears);
     const totalLoanPaid = emi * n;
     const buyerNetWealth = finalHomeValue - totalLoanPaid - downPayment;
 
-    // Rent option: Down payment + (EMI - Rent) invested in SIP
     const emiRentDiff = Math.max(0, emi - monthlyRent);
     const monthlyRate = investmentReturn / 100 / 12;
-    const sipValue = emiRentDiff * ((Math.pow(1 + monthlyRate, n) - 1) / monthlyRate) * (1 + monthlyRate);
-    const downPaymentGrowth = downPayment * Math.pow(1 + investmentReturn / 100, tenureYears);
+    const sipValue = calcSipFV(emiRentDiff, monthlyRate, n);
+    const downPaymentGrowth = downPayment * Math.pow(1 + investmentReturn / 100, safeYears);
     const renterNetWealth = sipValue + downPaymentGrowth;
 
     return JSON.stringify({
@@ -886,7 +901,7 @@ export const netWorthCalc = tool(
 /** Human Life Value (HLV) Insurance Calculator Tool */
 export const hlvCalc = tool(
   async ({ annualIncome, currentAge, retireAge = 60, existingLoans = 0, existingCover = 0 }) => {
-    const yearsToRetire = retireAge - currentAge;
+    const yearsToRetire = Math.max(0, retireAge - currentAge);
     // Income replacement method (assumes 5% inflation adjusted discount rate)
     const incomeReplacementNeed = annualIncome * yearsToRetire * 0.70; // 70% income replacement
     const totalCoverNeeded = incomeReplacementNeed + existingLoans - existingCover;

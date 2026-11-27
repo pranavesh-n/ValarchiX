@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
+import { checkRateLimit } from "@/lib/api/rate-limit";
 import { evaluatePreLLMGuardrail } from "@/lib/vaathi/guardrails";
 import { checkSemanticCache } from "@/lib/vaathi/cache";
 import { executeSinglePassVaathi, resolveGroqModel } from "@/lib/vaathi/agent";
@@ -6,65 +8,111 @@ import { executeSinglePassVaathi, resolveGroqModel } from "@/lib/vaathi/agent";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export async function POST(req: NextRequest) {
-  try {
-    const { messages } = await req.json();
+const chatRequestSchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant", "system"]),
+        content: z.string().trim().min(1).max(4000),
+      })
+    )
+    .min(1)
+    .max(30),
+});
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+const DEGRADED_FALLBACK_MESSAGE =
+  "Valarchi Vaathi's AI models are temporarily busy or unavailable right now. Please retry in a few seconds, or use our instant built-in calculators (SIP, Goal Planner, Retirement, Tax Regime, EMI, and Mutual Fund Screener) directly from the navigation menu.";
+
+function isTransientOrUnavailable(err: unknown): boolean {
+  const anyErr = err as { status?: number; code?: string; message?: string };
+  const status = anyErr?.status;
+  if (status === 429 || status === 404 || (typeof status === "number" && status >= 500)) {
+    return true;
+  }
+  const msg = `${anyErr?.message || ""} ${anyErr?.code || ""} ${String(err)}`.toLowerCase();
+  return (
+    msg.includes("429") ||
+    msg.includes("500") ||
+    msg.includes("502") ||
+    msg.includes("503") ||
+    msg.includes("504") ||
+    msg.includes("rate limit") ||
+    msg.includes("quota exceeded") ||
+    msg.includes("model_not_found") ||
+    msg.includes("does not exist") ||
+    msg.includes("decommissioned") ||
+    msg.includes("econnreset") ||
+    msg.includes("etimedout") ||
+    msg.includes("fetch failed") ||
+    msg.includes("timed out") ||
+    msg.includes("timeout") ||
+    msg.includes("aborted") ||
+    msg.includes("api key") ||
+    msg.includes("not configured")
+  );
+}
+
+export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, "/api/vaathi/chat", 20, 60_000);
+  if (!rl.allowed) {
+    return new Response(
+      JSON.stringify({ error: "Too many chat requests. Please wait a moment and try again." }),
+      {
+        status: 429,
+        headers: { "Content-Type": "application/json", ...rl.headers },
+      }
+    );
+  }
+
+  try {
+    const rawBody = await req.json();
+    const parsed = chatRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return new Response(
-        JSON.stringify({ error: "Messages array is required" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+        JSON.stringify({ error: "Invalid chat request payload." }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...rl.headers },
+        }
       );
     }
 
+    const { messages } = parsed.data;
     const latestMessage = messages[messages.length - 1]?.content || "";
 
     // PIPELINE STEP 1: Pre-LLM Guardrail Check (0 Tokens Spent!)
     const guardrail = evaluatePreLLMGuardrail(latestMessage);
     if (guardrail.intercepted && guardrail.content) {
-      return createSSEResponse({
-        content: guardrail.content,
-        toolsUsed: []
-      });
+      return createSSEResponse(
+        { content: guardrail.content, toolsUsed: [] },
+        rl.headers
+      );
     }
 
     // PIPELINE STEP 2: Semantic Response Cache Check (0 Tokens Spent, 0ms Latency!)
     const cacheHit = checkSemanticCache(latestMessage);
     if (cacheHit) {
-      return createSSEResponse({
-        content: cacheHit.answer,
-        toolsUsed: cacheHit.toolsUsed || []
-      });
+      return createSSEResponse(
+        { content: cacheHit.answer, toolsUsed: cacheHit.toolsUsed || [] },
+        rl.headers
+      );
     }
 
     // PIPELINE STEP 3: Multi-Tier Failover (1st: Groq Qwen, 2nd: Google Gemini)
     const candidateModels = [
-      // 1st: Groq Models (Ultra-fast inference & reasoning)
       resolveGroqModel(process.env.GROQ_MODEL),
-      // 2nd: Google Gemini (Secondary resilient enterprise failover)
-      process.env.GEMINI_MODEL || "gemini-flash-latest"
+      process.env.GEMINI_MODEL || "gemini-flash-latest",
     ];
 
     let result: { content: string; toolsUsed: string[] } | null = null;
-    let lastErr: any;
 
     for (const modelName of candidateModels) {
       try {
         result = await executeSinglePassVaathi(messages, modelName);
-        break; // Success!
-      } catch (err: any) {
-        lastErr = err;
-        const isTransientOrUnavailable =
-          err.status === 429 ||
-          err.status === 404 ||
-          String(err).includes("429") ||
-          String(err).includes("Rate limit") ||
-          String(err).includes("Quota exceeded") ||
-          String(err).includes("model_not_found") ||
-          String(err).includes("does not exist") ||
-          String(err).includes("decommissioned");
-        if (isTransientOrUnavailable) {
-          console.warn(`Model ${modelName} unavailable (${err.message || err}), trying fallback model...`);
+        break;
+      } catch (err) {
+        if (isTransientOrUnavailable(err)) {
+          console.warn(`Model ${modelName} unavailable, trying fallback:`, err);
           continue;
         }
         throw err;
@@ -72,23 +120,30 @@ export async function POST(req: NextRequest) {
     }
 
     if (!result) {
-      throw lastErr || new Error("All AI service models are currently busy. Please retry in a few seconds.");
+      return createSSEResponse(
+        { content: DEGRADED_FALLBACK_MESSAGE, toolsUsed: [] },
+        rl.headers
+      );
     }
 
-    return createSSEResponse(result);
-
-  } catch (error: any) {
+    return createSSEResponse(result, rl.headers);
+  } catch (error) {
     console.error("Vaathi API route error:", error);
-    const errorMessage = error.message || String(error) || "An unexpected error occurred";
     return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({ error: "Unable to process chat request right now. Please try again." }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...rl.headers },
+      }
     );
   }
 }
 
 /** Helper to format SSE Stream Response */
-function createSSEResponse(payload: { content: string; toolsUsed: string[] }) {
+function createSSEResponse(
+  payload: { content: string; toolsUsed: string[] },
+  extraHeaders: Record<string, string> = {}
+) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
@@ -104,13 +159,15 @@ function createSSEResponse(payload: { content: string; toolsUsed: string[] }) {
 
       controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done" })}\n\n`));
       controller.close();
-    }
+    },
   });
 
   return new Response(stream, {
     headers: {
+      ...extraHeaders,
       "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
       Connection: "keep-alive",
     },
   });

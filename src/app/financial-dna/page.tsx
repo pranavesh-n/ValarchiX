@@ -473,16 +473,27 @@ export default function FinancialDnaPage() {
     }
   };
 
+  const escapeHtml = (value: unknown): string =>
+    String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const handleDownloadReport = () => {
     if (!isSignedIn) {
       setShowAuthModal(true);
       return;
     }
+    const generatedDate = escapeHtml(
+      new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    );
     const reportHtml = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>ValarchiX Financial DNA Report - ${dna.overallScore}/100</title>
+          <title>ValarchiX Financial DNA Report - ${escapeHtml(dna.overallScore)}/100</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B0F19; color: #F1F5F9; padding: 40px; margin: 0; }
             .container { max-width: 820px; margin: 0 auto; background: #111827; border: 1px solid #1F2937; border-radius: 20px; padding: 36px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
@@ -515,38 +526,38 @@ export default function FinancialDnaPage() {
                 <div class="logo">ValarchiX Financial DNA Diagnostic</div>
                 <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;">Zero-Commission Pure Actuarial Intelligence</div>
               </div>
-              <div class="badge">Grade ${dna.grade} • Score ${dna.overallScore}/100</div>
+              <div class="badge">Grade ${escapeHtml(dna.grade)} • Score ${escapeHtml(dna.overallScore)}/100</div>
             </div>
             <div class="score-box">
               <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #94A3B8; font-weight: 800;">Verified Health Diagnostic</div>
-              <div class="score-num">${dna.overallScore}<span style="font-size: 24px; color: #64748B; font-weight: 600;"> / 100</span></div>
-              <div style="display: inline-block; background: #312E81; color: #A5B4FC; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 8px; margin-bottom: 8px;">${dna.status}</div>
-              <p style="color: #CBD5E1; font-size: 13px; max-width: 620px; margin: 8px auto 0; line-height: 1.5;">${dna.summaryText}</p>
+              <div class="score-num">${escapeHtml(dna.overallScore)}<span style="font-size: 24px; color: #64748B; font-weight: 600;"> / 100</span></div>
+              <div style="display: inline-block; background: #312E81; color: #A5B4FC; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 8px; margin-bottom: 8px;">${escapeHtml(dna.status)}</div>
+              <p style="color: #CBD5E1; font-size: 13px; max-width: 620px; margin: 8px auto 0; line-height: 1.5;">${escapeHtml(dna.summaryText)}</p>
             </div>
             <h3 style="font-size: 12px; text-transform: uppercase; color: #94A3B8; letter-spacing: 1px; font-weight: 800; margin-bottom: 12px;">Verified Monthly Cash Flow Snapshot</h3>
             <div class="grid">
-              <div class="card"><div class="card-title">Monthly Take-Home Income</div><div class="card-val">${fmt(snapshot.monthlyIncome)}</div></div>
-              <div class="card"><div class="card-title">Essential Needs</div><div class="card-val" style="color: #F87171;">${fmt(snapshot.monthlyNeeds)}</div></div>
-              <div class="card"><div class="card-title">Discretionary Wants</div><div class="card-val" style="color: #FBBF24;">${fmt(snapshot.monthlyWants)}</div></div>
-              <div class="card"><div class="card-title">True Monthly Cash Surplus</div><div class="card-val" style="color: #34D399;">${fmt(snapshot.monthlySurplus)}</div></div>
+              <div class="card"><div class="card-title">Monthly Take-Home Income</div><div class="card-val">${escapeHtml(fmt(snapshot.monthlyIncome))}</div></div>
+              <div class="card"><div class="card-title">Essential Needs</div><div class="card-val" style="color: #F87171;">${escapeHtml(fmt(snapshot.monthlyNeeds))}</div></div>
+              <div class="card"><div class="card-title">Discretionary Wants</div><div class="card-val" style="color: #FBBF24;">${escapeHtml(fmt(snapshot.monthlyWants))}</div></div>
+              <div class="card"><div class="card-title">True Monthly Cash Surplus</div><div class="card-val" style="color: #34D399;">${escapeHtml(fmt(snapshot.monthlySurplus))}</div></div>
             </div>
             <h3 style="font-size: 12px; text-transform: uppercase; color: #94A3B8; letter-spacing: 1px; font-weight: 800; margin-bottom: 12px;">8 Mathematical Pillars Diagnostic Breakdown</h3>
             <div>
               ${dna.pillars.map((p) => `
                 <div class="pillar-row">
                   <div>
-                    <strong style="font-size: 14px; color: inherit;">${p.name}</strong>
-                    <div style="font-size: 12px; color: #94A3B8; margin-top: 2px;">${p.statusText} • ${p.keyMetricLabel}: <strong>${p.keyMetricValue}</strong></div>
+                    <strong style="font-size: 14px; color: inherit;">${escapeHtml(p.name)}</strong>
+                    <div style="font-size: 12px; color: #94A3B8; margin-top: 2px;">${escapeHtml(p.statusText)} • ${escapeHtml(p.keyMetricLabel)}: <strong>${escapeHtml(p.keyMetricValue)}</strong></div>
                   </div>
                   <div style="text-align: right;">
-                    <span style="font-weight: 900; font-size: 16px; color: ${p.score >= 80 ? '#34D399' : p.score >= 60 ? '#FBBF24' : '#F87171'}">${p.score} pts</span>
-                    <div style="font-size: 11px; color: #64748B;">Weight: ${p.weight}%</div>
+                    <span style="font-weight: 900; font-size: 16px; color: ${p.score >= 80 ? '#34D399' : p.score >= 60 ? '#FBBF24' : '#F87171'}">${escapeHtml(p.score)} pts</span>
+                    <div style="font-size: 11px; color: #64748B;">Weight: ${escapeHtml(p.weight)}%</div>
                   </div>
                 </div>
               `).join('')}
             </div>
             <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #1F2937; text-align: center; font-size: 11px; color: #64748B;">
-              Analyzed by ValarchiX Financial Knowledge OS • Generated on ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+              Analyzed by ValarchiX Financial Knowledge OS • Generated on ${generatedDate}
             </div>
             <div style="text-align: center;">
               <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>

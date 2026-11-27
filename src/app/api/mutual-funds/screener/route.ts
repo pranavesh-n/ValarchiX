@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
+import os from "os";
 import path from "path";
+import { checkRateLimit } from "@/lib/api/rate-limit";
+import { readCachedSchemesSync } from "@/lib/api/amfi";
 
 // Curated list of verified AMFI scheme codes across major fund categories (Direct Plan - Growth)
 const CURATED_FUNDS = [
@@ -97,47 +100,56 @@ const FALLBACK_METRICS = [
   { code: 119533, name: "Aditya Birla Sun Life Corporate Bond Fund - Direct Plan - Growth", category: "Debt & Liquid", schemeCategory: "Debt Scheme - Corporate Bond Fund", currentNav: 121.87, cagr1Y: 5.3, cagr3Y: 7.23, cagr5Y: 6.39, volatility: 1.76, sharpe: 0.16, sortino: 0.25 }
 ];
 
+interface ScreenerPayload {
+  lastUpdated: string;
+  funds: any[];
+}
+
+let inFlightScreener: Promise<ScreenerPayload> | null = null;
+
+function getScreenerCachePaths(): { readPaths: string[]; writePath: string } {
+  const sourcePath = path.join(process.cwd(), "src", "app", "api", "mutual-funds", "screener-cache.json");
+  const tmpPath = path.join(os.tmpdir(), "valarchix-screener-cache.json");
+  let writePath = tmpPath;
+  try {
+    fs.accessSync(path.dirname(sourcePath), fs.constants.W_OK);
+    writePath = sourcePath;
+  } catch {
+    // Source dir is read-only (e.g., serverless); fall back to os.tmpdir()
+  }
+  return { readPaths: [sourcePath, tmpPath], writePath };
+}
+
 function parseDateString(dateStr: string): Date {
   const [day, month, year] = dateStr.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
 
-export async function GET(req: NextRequest) {
-  const cachePath = path.join(process.cwd(), "src", "app", "api", "mutual-funds", "screener-cache.json");
-  const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
-
-  // Check if cache exists and is fresh (< 24 hours)
-  if (!forceRefresh && fs.existsSync(cachePath)) {
-    try {
-      const cachedData = JSON.parse(fs.readFileSync(cachePath, "utf-8"));
-      const cacheTime = new Date(cachedData.lastUpdated).getTime();
-      const now = new Date().getTime();
-      const ageHours = (now - cacheTime) / (1000 * 60 * 60);
-
-      if (ageHours < 24 && cachedData.funds && cachedData.funds.length > 0) {
-        return NextResponse.json({
-          source: "cache",
-          lastUpdated: cachedData.lastUpdated,
-          funds: cachedData.funds
-        });
-      }
-    } catch (err) {
-      console.error("Error reading screener cache, regenerating...", err);
-    }
-  }
-
-  // Regenerate cache
+async function generateScreenerData(writePath: string): Promise<ScreenerPayload> {
   console.log("Generating Mutual Fund Screener cache with live AMFI data...");
   const results: any[] = [];
-  const errors: string[] = [];
+
+  // Read schemes-cache once before the loop instead of 29 times inside it
+  const cachedSchemes = readCachedSchemesSync();
+  const amfiNavMap = new Map<number, number>();
+  if (cachedSchemes) {
+    for (const s of cachedSchemes) {
+      if (s.nav !== null && s.nav > 0) {
+        amfiNavMap.set(s.code, s.nav);
+      }
+    }
+  }
 
   // Parallel fetches with safety timeout
   const fetchPromises = CURATED_FUNDS.map(async (fund) => {
     try {
       const res = await fetch(`https://api.mfapi.in/mf/${fund.code}`, {
         signal: AbortSignal.timeout(9000),
-        headers: { "User-Agent": "ValarchiX-Financial-OS" }
+        headers: { "User-Agent": "ValarchiX-Financial-OS" },
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} for ${fund.code}`);
+      }
       const rawJson = await res.json();
 
       if (!rawJson.data || rawJson.data.length === 0) {
@@ -152,22 +164,12 @@ export async function GET(req: NextRequest) {
       const latestPoint = sortedData[sortedData.length - 1];
       let currentNav = latestPoint.nav;
 
-      // Check for matching nav in schemes-cache if exists
-      try {
-        const cacheFilePath = path.join(process.cwd(), "schemes-cache.json");
-        if (fs.existsSync(cacheFilePath)) {
-          const raw = fs.readFileSync(cacheFilePath, "utf-8");
-          const cached = JSON.parse(raw);
-          const matched = cached.data?.find((s: any) => s.code === Number(fund.code));
-          if (matched && matched.nav !== null && matched.nav > 0) {
-            currentNav = matched.nav;
-            if (sortedData.length > 0) {
-              sortedData[sortedData.length - 1].nav = matched.nav;
-            }
-          }
+      const amfiNav = amfiNavMap.get(fund.code);
+      if (amfiNav !== undefined) {
+        currentNav = amfiNav;
+        if (sortedData.length > 0) {
+          sortedData[sortedData.length - 1].nav = amfiNav;
         }
-      } catch {
-        // ignore
       }
 
       // Helper to find NAV point closest to N days ago
@@ -252,9 +254,7 @@ export async function GET(req: NextRequest) {
       });
     } catch (err: any) {
       console.error(`Failed to fetch fund ${fund.code}: ${err.message}`);
-      errors.push(fund.code.toString());
-      // Use verified fallback metrics
-      const matchedFallback = FALLBACK_METRICS.find(f => f.code === fund.code);
+      const matchedFallback = FALLBACK_METRICS.find((f) => f.code === fund.code);
       if (matchedFallback) {
         results.push(matchedFallback);
       }
@@ -263,24 +263,85 @@ export async function GET(req: NextRequest) {
 
   await Promise.allSettled(fetchPromises);
 
-  const dataToCache = {
+  const dataToCache: ScreenerPayload = {
     lastUpdated: new Date().toISOString(),
-    funds: results.sort((a, b) => (b.cagr3Y || 0) - (a.cagr3Y || 0))
+    funds: results.sort((a, b) => (b.cagr3Y || 0) - (a.cagr3Y || 0)),
   };
 
   try {
-    const dirPath = path.dirname(cachePath);
+    const dirPath = path.dirname(writePath);
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
     }
-    fs.writeFileSync(cachePath, JSON.stringify(dataToCache, null, 2), "utf-8");
+    fs.writeFileSync(writePath, JSON.stringify(dataToCache, null, 2), "utf-8");
   } catch (err) {
     console.error("Failed to write screener cache file", err);
   }
 
-  return NextResponse.json({
-    source: "live",
-    lastUpdated: dataToCache.lastUpdated,
-    funds: dataToCache.funds
-  });
+  return dataToCache;
+}
+
+export async function GET(req: NextRequest) {
+  const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
+  const rl = checkRateLimit(
+    req,
+    forceRefresh ? "/api/mutual-funds/screener?refresh=true" : "/api/mutual-funds/screener",
+    forceRefresh ? 5 : 30,
+    60_000
+  );
+
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
+  const { readPaths, writePath } = getScreenerCachePaths();
+  const cacheControl = forceRefresh
+    ? "no-store"
+    : "public, s-maxage=3600, stale-while-revalidate=86400";
+
+  if (!forceRefresh) {
+    for (const candidate of readPaths) {
+      if (!fs.existsSync(candidate)) continue;
+      try {
+        const cachedData = JSON.parse(fs.readFileSync(candidate, "utf-8"));
+        const ageHours = (Date.now() - new Date(cachedData.lastUpdated).getTime()) / (1000 * 60 * 60);
+        if (ageHours < 24 && cachedData.funds && cachedData.funds.length > 0) {
+          return NextResponse.json(
+            {
+              source: "cache",
+              lastUpdated: cachedData.lastUpdated,
+              funds: cachedData.funds,
+            },
+            {
+              headers: { ...rl.headers, "Cache-Control": cacheControl },
+            }
+          );
+        }
+      } catch (err) {
+        console.error("Error reading screener cache, regenerating...", err);
+      }
+    }
+  }
+
+  if (!inFlightScreener) {
+    inFlightScreener = generateScreenerData(writePath).finally(() => {
+      inFlightScreener = null;
+    });
+  }
+
+  const dataToCache = await inFlightScreener;
+
+  return NextResponse.json(
+    {
+      source: "live",
+      lastUpdated: dataToCache.lastUpdated,
+      funds: dataToCache.funds,
+    },
+    {
+      headers: { ...rl.headers, "Cache-Control": cacheControl },
+    }
+  );
 }

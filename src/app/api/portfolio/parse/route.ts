@@ -1,16 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { fetchAmfiSchemes, SchemeRecord } from "@/lib/api/amfi";
+import { checkRateLimit } from "@/lib/api/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-interface SchemeRecord {
-  code: number;
-  name: string;
-  category: string;
-  nav: number | null;
-  assetClass: "Equity" | "Debt" | "Hybrid" | "Gold" | "Other";
-}
+const MAX_PAYLOAD_BYTES = 512 * 1024; // 512KB
 
 interface ParsedHolding {
   name: string;
@@ -25,23 +19,6 @@ interface ParsedHolding {
   purchaseNav: number;
   investedValue?: number;
   currentValue?: number;
-}
-
-const CACHE_FILE = path.join(process.cwd(), "schemes-cache.json");
-
-function loadCachedSchemes(): SchemeRecord[] | null {
-  try {
-    if (fs.existsSync(CACHE_FILE)) {
-      const raw = fs.readFileSync(CACHE_FILE, "utf-8");
-      const cached = JSON.parse(raw);
-      if (cached.data && Array.isArray(cached.data)) {
-        return cached.data;
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return null;
 }
 
 function deriveSector(category: string, name: string): string {
@@ -324,141 +301,70 @@ function fuzzyMatch(text: string, schemes: SchemeRecord[]): ParsedHolding[] {
 }
 
 export async function POST(request: NextRequest) {
+  const rl = checkRateLimit(request, "/api/portfolio/parse", 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { success: false, error: "Too many requests. Please try again later." },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || "0");
+  if (contentLength > MAX_PAYLOAD_BYTES) {
+    return NextResponse.json(
+      { success: false, error: "Payload too large (max 512KB)" },
+      { status: 413, headers: rl.headers }
+    );
+  }
+
   try {
     const body = await request.json();
-    const extractedText: string = body.text || "";
+    const extractedText: string = typeof body?.text === "string" ? body.text : "";
 
     if (!extractedText.trim()) {
       return NextResponse.json(
         { success: false, error: "No text provided for parsing" },
-        { status: 400 }
+        { status: 400, headers: rl.headers }
       );
     }
 
-    // Load cached schemes
-    let schemes = loadCachedSchemes();
+    if (Buffer.byteLength(extractedText, "utf8") > MAX_PAYLOAD_BYTES) {
+      return NextResponse.json(
+        { success: false, error: "Payload too large (max 512KB)" },
+        { status: 413, headers: rl.headers }
+      );
+    }
 
-    if (!schemes || schemes.length === 0) {
-      // Try to fetch fresh if no cache exists
-      try {
-        const res = await fetch("https://www.amfiindia.com/spages/NAVAll.txt", {
-          next: { revalidate: 0 }
-        });
-        if (res.ok) {
-          const rawText = await res.text();
-          // Quick inline parse
-          const lines = rawText.split("\n");
-          schemes = [];
-          let currentCategory = "";
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            if (!trimmed.includes(";")) {
-              if (trimmed.startsWith("Scheme Code")) continue;
-              if (trimmed.toLowerCase().includes("scheme")) {
-                currentCategory = trimmed;
-              }
-              continue;
-            }
-            const parts = trimmed.split(";");
-            if (parts.length < 5) continue;
-            const code = parseInt(parts[0], 10);
-            if (isNaN(code)) continue;
-            const name = parts[3]?.trim() || "";
-            if (!name) continue;
-            const lc = currentCategory.toLowerCase();
-            let assetClass: SchemeRecord["assetClass"] = "Other";
-            if (
-              lc.includes("equity") || 
-              lc.includes("elss") || 
-              lc.includes("small cap") || 
-              lc.includes("mid cap") || 
-              lc.includes("large cap") || 
-              lc.includes("flexi cap") || 
-              lc.includes("multi cap") || 
-              lc.includes("contra") || 
-              lc.includes("value") || 
-              lc.includes("focused") || 
-              lc.includes("dividend yield") || 
-              lc.includes("thematic") || 
-              lc.includes("sectoral") || 
-              lc.includes("index") || 
-              lc.includes("nifty") || 
-              lc.includes("sensex") ||
-              lc.includes("growth")
-            ) {
-              assetClass = "Equity";
-            } else if (
-              lc.includes("debt") || 
-              lc.includes("liquid") || 
-              lc.includes("money market") || 
-              lc.includes("overnight") || 
-              lc.includes("ultra short") || 
-              lc.includes("short duration") || 
-              lc.includes("medium duration") || 
-              lc.includes("long duration") || 
-              lc.includes("gilt") || 
-              lc.includes("corporate bond") || 
-              lc.includes("credit risk") || 
-              lc.includes("banking") || 
-              lc.includes("floater") || 
-              lc.includes("dynamic bond") || 
-              lc.includes("low duration") ||
-              lc.includes("income")
-            ) {
-              assetClass = "Debt";
-            } else if (
-              lc.includes("hybrid") || 
-              lc.includes("balanced") || 
-              lc.includes("aggressive") || 
-              lc.includes("conservative") || 
-              lc.includes("arbitrage") || 
-              lc.includes("equity savings") || 
-              lc.includes("multi asset") ||
-              lc.includes("retirement") ||
-              lc.includes("children") ||
-              lc.includes("solution oriented")
-            ) {
-              assetClass = "Hybrid";
-            } else if (lc.includes("gold") || lc.includes("silver") || lc.includes("commodit") || lc.includes("commodities")) {
-              assetClass = "Gold";
-            }
-            const navStr = parts[4]?.trim();
-            const nav = navStr && navStr !== "N.A." ? parseFloat(navStr) : null;
-            schemes.push({ code, name, category: currentCategory, nav, assetClass });
-          }
-          // Cache it
-          try {
-            const CACHE_FILE_PATH = path.join(process.cwd(), "schemes-cache.json");
-            fs.writeFileSync(CACHE_FILE_PATH, JSON.stringify({ timestamp: Date.now(), data: schemes }), "utf-8");
-          } catch { /* non-critical */ }
-        }
-      } catch {
-        // Network failure
-      }
+    let schemes: SchemeRecord[] = [];
+    try {
+      schemes = await fetchAmfiSchemes();
+    } catch (err) {
+      console.error("AMFI fetch error in portfolio parse:", err);
     }
 
     if (!schemes || schemes.length === 0) {
       return NextResponse.json(
         { success: false, error: "AMFI scheme database not available. Please try again in a few seconds." },
-        { status: 503 }
+        { status: 503, headers: rl.headers }
       );
     }
 
-    // Filter to only Direct Growth plans (most common in statements)
-    // But also keep all for matching flexibility
     const holdings = fuzzyMatch(extractedText, schemes);
 
-    return NextResponse.json({
-      success: true,
-      count: holdings.length,
-      totalSchemes: schemes.length,
-      holdings
-    });
-  } catch (err: any) {
     return NextResponse.json(
-      { success: false, error: err.message || "Parse error" },
-      { status: 500 }
+      {
+        success: true,
+        count: holdings.length,
+        totalSchemes: schemes.length,
+        holdings,
+      },
+      { headers: rl.headers }
+    );
+  } catch (err) {
+    console.error("Portfolio parse error:", err);
+    return NextResponse.json(
+      { success: false, error: "Failed to parse portfolio statement" },
+      { status: 500, headers: rl.headers }
     );
   }
 }
