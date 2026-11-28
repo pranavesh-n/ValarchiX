@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/api/rate-limit";
-import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
+import { getAuthenticatedSupabase } from "@/lib/supabase/api-auth";
 import { getPrimaryFirstName } from "@/lib/passcode";
 
 export const dynamic = "force-dynamic";
-
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://aadevubgvpjvzwpdzory.supabase.co";
-const SUPABASE_ANON_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhZGV2dWJndnBqdnp3cGR6b3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NTM1NTcsImV4cCI6MjEwMjAyOTU1N30._Gptq2IxOa4DAAyCGS_8sTICG2VV4eIfxIuhlBPdNYc";
 
 const updateProfileSchema = z
   .object({
@@ -56,32 +48,6 @@ function resolveAvatar(user: {
   return null;
 }
 
-async function getAuthenticatedClient(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const bearerToken = authHeader?.startsWith("Bearer ")
-    ? authHeader.slice(7).trim()
-    : null;
-
-  if (bearerToken) {
-    const supabase = createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: `Bearer ${bearerToken}` } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser(bearerToken);
-    return { supabase, user: error ? null : user };
-  }
-
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  return { supabase, user: error ? null : user };
-}
-
 function formatProfile(user: {
   id: string;
   email?: string;
@@ -118,7 +84,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { user } = await getAuthenticatedClient(req);
+  const { user } = await getAuthenticatedSupabase(req);
   if (!user) {
     return NextResponse.json(
       { error: "Authentication required" },
@@ -141,7 +107,7 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const { supabase, user } = await getAuthenticatedClient(req);
+  const { supabase, user } = await getAuthenticatedSupabase(req);
   if (!user) {
     return NextResponse.json(
       { error: "Authentication required" },

@@ -834,14 +834,23 @@ code, pre, .font-mono {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+/* Prevent grid children from forcing horizontal overflow on narrow screens */
+.grid > * {
+  min-width: 0;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 /* Responsive button touch targets for mobile */
 @media (max-width: 640px) {
-  button, a {
+  button {
     min-height: 2.25rem; /* 36px minimum touch target */
   }
 
-  /* Prevent card content from clipping in 2-column mobile grids */
-  .grid-cols-2 > * {
-    min-width: 0;
+  p a, li a {
+    min-height: auto;
   }
 }

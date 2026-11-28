@@ -121,19 +121,8 @@ export default function GoalXPage() {
   };
 
   const syncToVault = async (updatedGoals: GoalItem[]) => {
-    saveUserGoals(updatedGoals).catch(console.warn);
-    const currentTwin = twin || {
-      updatedAt: new Date().toISOString(),
-      income: { monthlySalary: 100000, secondaryMonthlyIncome: 0, expectedAnnualGrowthPct: 10, stabilityRating: "high" },
-      expenses: { essentialMonthly: 40000, discretionaryMonthly: 20000, recurringAnnual: 50000, irregularAnnual: 25000 },
-      savings: { liquidBankBalance: 200000, cashReserves: 50000 },
-      investments: [], debts: [], protection: { healthInsuranceCover: 1000000, lifeInsuranceCover: 10000000, dependantsCount: 1, annualHealthPremium: 15000, annualLifePremium: 20000 },
-      goals: [], dnaHistory: [], decisions: [], universes: []
-    };
-    const newTwin = { ...currentTwin, goals: updatedGoals, updatedAt: new Date().toISOString() };
-    setTwin(newTwin);
-    await saveDigitalTwinToVault(newTwin);
-    setIsSavedToVault(true);
+    const saved = await saveUserGoals(updatedGoals);
+    setIsSavedToVault(saved);
   };
 
   const handleApplyStrategy = (path: any) => {

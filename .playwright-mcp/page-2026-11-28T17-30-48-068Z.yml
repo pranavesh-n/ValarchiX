@@ -1,0 +1,55 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - link "ValarchiX Valarchi X" [ref=e4] [cursor=pointer]:
+        - /url: /
+        - img "ValarchiX" [ref=e7]
+        - generic [ref=e10]:
+          - text: Valarchi
+          - generic [ref=e11]: X
+      - navigation [ref=e12]:
+        - button "Plan your goals" [ref=e14] [cursor=pointer]
+        - button "Our engines" [ref=e19] [cursor=pointer]
+        - button "Screeners & Analyzers" [ref=e24] [cursor=pointer]
+        - button "Calculators" [ref=e29] [cursor=pointer]
+        - link "Vaathi 🎓" [ref=e33] [cursor=pointer]:
+          - /url: /vaathi
+        - link "Profile" [ref=e34] [cursor=pointer]:
+          - /url: /profile
+      - generic [ref=e35]:
+        - button "Switch to Light Theme" [ref=e36] [cursor=pointer]
+        - button "Sign In" [ref=e44] [cursor=pointer]
+  - generic [ref=e51]:
+    - main [ref=e52]:
+      - generic [ref=e53]:
+        - generic [ref=e55]:
+          - img "Valarchi Vaathi" [ref=e56]
+          - generic [ref=e57]:
+            - heading "Valarchi Vaathi AI" [level=1] [ref=e58]
+            - paragraph [ref=e59]: Your Indian personal finance & wealth companion
+        - generic [ref=e61]:
+          - paragraph [ref=e62]: Try asking
+          - generic [ref=e63]:
+            - button "💬 Calculate SIP for ₹5,000/month at 12% for 10 years" [ref=e64] [cursor=pointer]
+            - button "💬 Why Mutual Funds instead of FDs?" [ref=e65] [cursor=pointer]
+            - button "💬 I earn ₹12 LPA, which tax regime is better?" [ref=e66] [cursor=pointer]
+            - button "💬 I need ₹50 lakhs in 10 years, how much SIP?" [ref=e67] [cursor=pointer]
+            - button "💬 How much do I need to retire at 45?" [ref=e68] [cursor=pointer]
+            - button "💬 Explain Rule of 72 with an example" [ref=e69] [cursor=pointer]
+        - generic [ref=e70]:
+          - generic [ref=e71]:
+            - textbox "Ask about SIPs, mutual funds, taxes, retirement…" [ref=e72]
+            - button "Send" [disabled] [ref=e73] [cursor=pointer]
+          - paragraph [ref=e77]: Educational finance tutor only — not SEBI-registered investment advice.
+    - contentinfo [ref=e78]:
+      - generic [ref=e79]:
+        - paragraph [ref=e80]: 💡 “We don't tell what to pick, we tell how to pick”
+        - paragraph [ref=e81]:
+          - text: ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full
+          - link "Disclaimer & Legal Disclosures" [ref=e82] [cursor=pointer]:
+            - /url: /disclaimer
+          - text: before using the platform.
+        - link [ref=e84] [cursor=pointer]:
+          - /url: https://sellwithboost.com
+          - img "Listed on Sell With boost" [ref=e85]
+        - paragraph [ref=e86]: © 2026 ValarchiX. All rights reserved.

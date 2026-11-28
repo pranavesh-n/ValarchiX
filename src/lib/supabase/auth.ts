@@ -1,5 +1,5 @@
 import { createClient } from "./client";
-import { FinancialDigitalTwin } from "../engine/types";
+import { FinancialDigitalTwin, FinancialDnaSessionRecord } from "../engine/types";
 
 export async function signInWithGoogle(nextPath = "/profile") {
   if (typeof window === "undefined") return;
@@ -8,7 +8,7 @@ export async function signInWithGoogle(nextPath = "/profile") {
   const redirectTo = `${origin}${nextPath}`;
 
   try {
-    const { data, error } = await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo,
@@ -27,30 +27,26 @@ export async function signInWithGoogle(nextPath = "/profile") {
 }
 
 export async function signOutUser() {
-  // 1. Synchronous storage cleanup first
+  // 1. Purge any legacy auth/vault keys from browser storage
   if (typeof window !== "undefined") {
     Object.keys(localStorage).forEach((key) => {
       if (
         key.startsWith("sb-") ||
         key.includes("supabase") ||
-        key.includes("VALARCHIX_VAULT_") ||
-        key.startsWith("valarchix_app_")
+        key.includes("VALARCHIX_") ||
+        key.startsWith("valarchix_app_") ||
+        key === "vaathi-chat-history"
       ) {
         localStorage.removeItem(key);
       }
     });
-    localStorage.removeItem("VALARCHIX_DEMO_SESSION");
-    localStorage.removeItem("VALARCHIX_DIGITAL_TWIN");
-    localStorage.removeItem("VALARCHIX_DNA_SESSIONS");
-    localStorage.removeItem("VALARCHIX_USER_GOALS");
     localStorage.removeItem("valarchix_active_user_id");
     localStorage.removeItem("valarchix_cached_first_name");
-    localStorage.removeItem("sb-access-token");
-    localStorage.removeItem("sb-refresh-token");
     sessionStorage.clear();
   }
 
   // 2. Supabase SDK sign out
+  cachedVaultKeyMaterial = null;
   const supabase = createClient();
   try {
     await supabase.auth.signOut({ scope: "local" });
@@ -69,7 +65,7 @@ export async function getCurrentUserSession() {
       return null;
     }
     const { data: { session } } = await supabase.auth.getSession();
-    return session ? { ...session, user } : ({ user } as any);
+    return session ? { ...session, user } : ({ user } as { user: typeof user; access_token?: string });
   } catch (err) {
     console.warn("Supabase session check:", err);
   }
@@ -78,8 +74,61 @@ export async function getCurrentUserSession() {
 
 /**
  * Client-Side Encrypted Digital Twin Vault using WebCrypto (AES-GCM)
+ * v2 uses server-derived per-user key material + per-save random 16-byte salt.
+ * All data is persisted exclusively in Supabase (zero localStorage persistence).
  */
-async function getEncryptionKey(userId: string): Promise<CryptoKey> {
+let cachedVaultKeyMaterial: { userId: string; keyMaterial: string } | null = null;
+
+async function fetchServerVaultKeyMaterial(userId: string, accessToken?: string): Promise<string> {
+  if (cachedVaultKeyMaterial && cachedVaultKeyMaterial.userId === userId) {
+    return cachedVaultKeyMaterial.keyMaterial;
+  }
+
+  const headers: Record<string, string> = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const res = await fetch("/api/vault/key", { headers, cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Vault key request failed (${res.status})`);
+  }
+
+  const json = (await res.json()) as { keyMaterial?: string };
+  if (!json.keyMaterial) {
+    throw new Error("Missing vault key material from server");
+  }
+
+  cachedVaultKeyMaterial = { userId, keyMaterial: json.keyMaterial };
+  return json.keyMaterial;
+}
+
+async function deriveVaultKeyV2(secretMaterial: string, salt: Uint8Array): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    enc.encode(secretMaterial),
+    { name: "PBKDF2" },
+    false,
+    ["deriveKey"]
+  );
+
+  return window.crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: salt as BufferSource,
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+// Legacy v1 key derivation kept read-only to migrate existing encrypted vaults
+async function getLegacyEncryptionKey(userId: string): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const salt = new Uint8Array(enc.encode("ValarchiX_Salt_India_Finance"));
   const keyMaterial = await window.crypto.subtle.importKey(
@@ -89,13 +138,13 @@ async function getEncryptionKey(userId: string): Promise<CryptoKey> {
     false,
     ["deriveKey"]
   );
-  
+
   return window.crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
       salt,
       iterations: 100000,
-      hash: "SHA-256"
+      hash: "SHA-256",
     },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
@@ -104,43 +153,88 @@ async function getEncryptionKey(userId: string): Promise<CryptoKey> {
   );
 }
 
-export async function saveDigitalTwinToVault(twin: FinancialDigitalTwin): Promise<boolean> {
-  const session = await getCurrentUserSession();
+async function encryptVaultPayload(
+  userId: string,
+  accessToken: string | undefined,
+  value: unknown
+): Promise<string> {
+  const keyMaterial = await fetchServerVaultKeyMaterial(userId, accessToken);
+  const salt = window.crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveVaultKeyV2(keyMaterial, salt);
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const encodedData = new TextEncoder().encode(JSON.stringify(value));
 
-  // Always save locally first for instantaneous, reliable offline/guest access
-  if (typeof window !== "undefined") {
-    localStorage.setItem("VALARCHIX_DIGITAL_TWIN", JSON.stringify(twin));
-  }
+  const encryptedContent = await window.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encodedData
+  );
 
-  if (!session?.user?.id) return true; // Guest saved locally
+  return JSON.stringify({
+    version: 2,
+    iv: Array.from(iv),
+    salt: Array.from(salt),
+    data: Array.from(new Uint8Array(encryptedContent)),
+    updatedAt: new Date().toISOString(),
+  });
+}
 
-  try {
-    const key = await getEncryptionKey(session.user.id);
-    const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    const encodedData = new TextEncoder().encode(JSON.stringify(twin));
+async function decryptVaultPayload<T>(
+  userId: string,
+  accessToken: string | undefined,
+  payloadRaw: string
+): Promise<{ value: T; isLegacy: boolean } | null> {
+  if (!payloadRaw || !payloadRaw.trim()) return null;
 
-    const encryptedContent = await window.crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      key,
-      encodedData
-    );
+  const parsed = JSON.parse(payloadRaw);
+  if (parsed && typeof parsed === "object" && Array.isArray(parsed.iv) && Array.isArray(parsed.data)) {
+    const iv = new Uint8Array(parsed.iv);
+    const data = new Uint8Array(parsed.data);
+    let key: CryptoKey;
+    let isLegacy = false;
 
-    const payload = {
-      iv: Array.from(iv),
-      data: Array.from(new Uint8Array(encryptedContent)),
-      updatedAt: new Date().toISOString()
-    };
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`VALARCHIX_VAULT_${session.user.id}`, JSON.stringify(payload));
+    if (parsed.version === 2 && Array.isArray(parsed.salt)) {
+      const keyMaterial = await fetchServerVaultKeyMaterial(userId, accessToken);
+      key = await deriveVaultKeyV2(keyMaterial, new Uint8Array(parsed.salt));
+    } else {
+      key = await getLegacyEncryptionKey(userId);
+      isLegacy = true;
     }
 
+    const decrypted = await window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key,
+      data
+    );
+
+    const decoded = new TextDecoder().decode(decrypted);
+    return { value: JSON.parse(decoded) as T, isLegacy };
+  }
+
+  // Legacy unencrypted JSON row fallback
+  return { value: parsed as T, isLegacy: true };
+}
+
+export async function saveDigitalTwinToVault(twin: FinancialDigitalTwin): Promise<boolean> {
+  const session = await getCurrentUserSession();
+  if (!session?.user?.id) return false;
+
+  try {
+    const encryptedPayload = await encryptVaultPayload(
+      session.user.id,
+      session.access_token,
+      twin
+    );
+
     const supabase = createClient();
-    const { error } = await supabase.from("digital_twins").upsert({
-      user_id: session.user.id,
-      encrypted_payload: JSON.stringify(payload),
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
+    const { error } = await supabase.from("digital_twins").upsert(
+      {
+        user_id: session.user.id,
+        encrypted_payload: encryptedPayload,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
 
     if (error) {
       console.warn("Supabase vault upsert error:", error);
@@ -156,110 +250,85 @@ export async function saveDigitalTwinToVault(twin: FinancialDigitalTwin): Promis
 
 export async function loadDigitalTwinFromVault(): Promise<FinancialDigitalTwin | null> {
   const session = await getCurrentUserSession();
+  if (!session?.user?.id) return null;
 
-  // 1. Try authenticated vault first
-  if (session?.user?.id) {
-    try {
-      let payloadRaw = typeof window !== "undefined" ? localStorage.getItem(`VALARCHIX_VAULT_${session.user.id}`) : null;
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("digital_twins")
+      .select("encrypted_payload")
+      .eq("user_id", session.user.id)
+      .single();
 
-      if (!payloadRaw) {
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("digital_twins")
-          .select("encrypted_payload")
-          .eq("user_id", session.user.id)
-          .single();
-        
-        if (data?.encrypted_payload) {
-          payloadRaw = data.encrypted_payload;
-        }
-      }
-
-      if (payloadRaw) {
-        // Support JSON stringified payload
-        if (payloadRaw.trim().startsWith("{")) {
-          const payload = JSON.parse(payloadRaw);
-          if (payload.iv && payload.data) {
-            const key = await getEncryptionKey(session.user.id);
-            const iv = new Uint8Array(payload.iv);
-            const data = new Uint8Array(payload.data);
-
-            const decrypted = await window.crypto.subtle.decrypt(
-              { name: "AES-GCM", iv },
-              key,
-              data
-            );
-
-            const decoded = new TextDecoder().decode(decrypted);
-            return JSON.parse(decoded) as FinancialDigitalTwin;
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("Vault decryption error:", err);
+    if (error || !data?.encrypted_payload) {
+      return null;
     }
-  }
 
-  // 2. Fallback to local twin
-  if (typeof window !== "undefined") {
-    const localRaw = localStorage.getItem("VALARCHIX_DIGITAL_TWIN");
-    if (localRaw) {
-      try {
-        return JSON.parse(localRaw) as FinancialDigitalTwin;
-      } catch (e) {
-        console.warn("Error parsing local twin:", e);
-      }
+    const result = await decryptVaultPayload<FinancialDigitalTwin>(
+      session.user.id,
+      session.access_token,
+      data.encrypted_payload
+    );
+
+    if (!result) return null;
+
+    if (result.isLegacy) {
+      void saveDigitalTwinToVault(result.value);
     }
-  }
 
-  return null;
+    return result.value;
+  } catch (err) {
+    console.warn("Vault decryption error:", err);
+    return null;
+  }
 }
 
 /**
- * Save an individual Financial DNA session as a table row in Supabase and update user twin
+ * Save an individual Financial DNA session directly to Supabase and update user twin
  */
-export async function saveFinancialDnaSession(sessionRecord: {
-  id: string;
-  userId?: string;
-  createdAt: string;
-  title?: string;
-  dnaScore: any;
-  assessmentData: any;
-}): Promise<boolean> {
+export async function saveFinancialDnaSession(
+  sessionRecord: FinancialDnaSessionRecord
+): Promise<boolean> {
   const session = await getCurrentUserSession();
-  const userId = session?.user?.id || "guest_user";
-  const recordWithUser = { ...sessionRecord, userId };
+  if (!session?.user?.id) return false;
 
-  // 1. Save locally
-  if (typeof window !== "undefined") {
-    try {
-      const existingRaw = localStorage.getItem("VALARCHIX_DNA_SESSIONS");
-      const list: any[] = existingRaw ? JSON.parse(existingRaw) : [];
-      const updatedList = [recordWithUser, ...list.filter((s: any) => s.id !== recordWithUser.id)];
-      localStorage.setItem("VALARCHIX_DNA_SESSIONS", JSON.stringify(updatedList));
-    } catch (e) {
-      console.warn("Error saving DNA session locally:", e);
-    }
-  }
+  const recordWithUser: FinancialDnaSessionRecord = {
+    ...sessionRecord,
+    userId: session.user.id,
+  };
 
-  // 2. Update master twin record
+  // 1. Update master twin record in Supabase
   const currentTwin: FinancialDigitalTwin = (await loadDigitalTwinFromVault()) || {
     updatedAt: new Date().toISOString(),
-    income: { monthlySalary: sessionRecord.assessmentData?.income?.primaryMonthlyTakeHome || 0, secondaryMonthlyIncome: 0, expectedAnnualGrowthPct: 10, stabilityRating: "high" as const },
+    income: {
+      monthlySalary: sessionRecord.assessmentData?.income?.primaryMonthlyTakeHome || 0,
+      secondaryMonthlyIncome: 0,
+      expectedAnnualGrowthPct: 10,
+      stabilityRating: "high" as const,
+    },
     expenses: { essentialMonthly: 0, discretionaryMonthly: 0, recurringAnnual: 0, irregularAnnual: 0 },
     savings: { liquidBankBalance: 0, cashReserves: 0 },
     investments: [],
     debts: [],
-    protection: { healthInsuranceCover: 0, lifeInsuranceCover: 0, dependantsCount: 0, annualHealthPremium: 0, annualLifePremium: 0 },
+    protection: {
+      healthInsuranceCover: 0,
+      lifeInsuranceCover: 0,
+      dependantsCount: 0,
+      annualHealthPremium: 0,
+      annualLifePremium: 0,
+    },
     goals: [],
     dnaHistory: [],
     dnaSessions: [],
     decisions: [],
-    universes: []
+    universes: [],
   };
 
   const existingSessions = currentTwin.dnaSessions || [];
-  const updatedSessions = [recordWithUser, ...existingSessions.filter((s: any) => s.id !== recordWithUser.id)];
+  const updatedSessions = [
+    recordWithUser,
+    ...existingSessions.filter((s) => s.id !== recordWithUser.id),
+  ];
 
   const updatedTwin: FinancialDigitalTwin = {
     ...currentTwin,
@@ -271,213 +340,203 @@ export async function saveFinancialDnaSession(sessionRecord: {
 
   await saveDigitalTwinToVault(updatedTwin);
 
-  // 3. Save as explicit row in Supabase digital_twins table if signed in
-  if (session?.user?.id) {
-    try {
-      const supabase = createClient();
-      const rowKey = `${session.user.id}:dna:${sessionRecord.id}`;
-      const { error } = await supabase.from("digital_twins").upsert({
+  // 2. Save as encrypted row in Supabase digital_twins table
+  try {
+    const supabase = createClient();
+    const rowKey = `${session.user.id}:dna:${sessionRecord.id}`;
+    const encryptedPayload = await encryptVaultPayload(
+      session.user.id,
+      session.access_token,
+      recordWithUser
+    );
+    const { error } = await supabase.from("digital_twins").upsert(
+      {
         user_id: rowKey,
-        encrypted_payload: JSON.stringify(recordWithUser),
+        encrypted_payload: encryptedPayload,
         updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
-      if (error) {
-        console.warn("Supabase session row upsert error:", error);
-      }
-    } catch (err) {
-      console.warn("Supabase session row save error:", err);
+      },
+      { onConflict: "user_id" }
+    );
+    if (error) {
+      console.warn("Supabase session row upsert error:", error);
+      return false;
     }
+    return true;
+  } catch (err) {
+    console.warn("Supabase session row save error:", err);
+    return false;
   }
-
-  return true;
 }
 
 /**
- * Load all historical Financial DNA sessions for the current user
+ * Load all historical Financial DNA sessions for the current authenticated user from Supabase
  */
-export async function loadFinancialDnaSessions(): Promise<any[]> {
+export async function loadFinancialDnaSessions(): Promise<FinancialDnaSessionRecord[]> {
   const session = await getCurrentUserSession();
-  const sessionsMap = new Map<string, any>();
+  if (!session?.user?.id) return [];
 
-  // 1. Check local storage
-  if (typeof window !== "undefined") {
-    try {
-      const localRaw = localStorage.getItem("VALARCHIX_DNA_SESSIONS");
-      if (localRaw) {
-        const parsed = JSON.parse(localRaw);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((s) => {
-            if (s.id) sessionsMap.set(s.id, s);
-          });
-        }
-      }
-    } catch (e) {
-      console.warn("Error reading local sessions:", e);
-    }
-  }
+  const sessionsMap = new Map<string, FinancialDnaSessionRecord>();
 
-  // 2. Check master twin
+  // 1. Check master twin in Supabase
   const twin = await loadDigitalTwinFromVault();
   if (twin?.dnaSessions && Array.isArray(twin.dnaSessions)) {
     twin.dnaSessions.forEach((s) => {
-      if (s.id) sessionsMap.set(s.id, s);
+      if (s?.id) sessionsMap.set(s.id, s as FinancialDnaSessionRecord);
     });
   }
 
-  // 3. If signed in, query individual session rows from Supabase
-  if (session?.user?.id) {
-    try {
-      const supabase = createClient();
-      const prefix = `${session.user.id}:dna:`;
-      const { data, error } = await supabase
-        .from("digital_twins")
-        .select("encrypted_payload")
-        .like("user_id", `${prefix}%`);
+  // 2. Query individual session rows from Supabase
+  try {
+    const supabase = createClient();
+    const prefix = `${session.user.id}:dna:`;
+    const { data, error } = await supabase
+      .from("digital_twins")
+      .select("encrypted_payload")
+      .like("user_id", `${prefix}%`);
 
-      if (!error && data) {
-        data.forEach((row: any) => {
-          if (row.encrypted_payload) {
-            try {
-              const parsed = JSON.parse(row.encrypted_payload);
-              if (parsed.id) {
-                sessionsMap.set(parsed.id, parsed);
-              }
-            } catch (e) {
-              // ignore non-json
-            }
+    if (!error && data) {
+      for (const row of data) {
+        if (!row.encrypted_payload) continue;
+        try {
+          const decrypted = await decryptVaultPayload<FinancialDnaSessionRecord>(
+            session.user.id,
+            session.access_token,
+            row.encrypted_payload
+          );
+          if (decrypted?.value?.id) {
+            sessionsMap.set(decrypted.value.id, decrypted.value);
           }
-        });
+        } catch {
+          // ignore unreadable row
+        }
       }
-    } catch (err) {
-      console.warn("Error querying Supabase session rows:", err);
     }
+  } catch (err) {
+    console.warn("Error querying Supabase session rows:", err);
   }
 
   const result = Array.from(sessionsMap.values());
-  // Sort descending by date
   result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return result;
 }
 
 /**
- * Load a specific Financial DNA session by ID
+ * Load a specific Financial DNA session by ID from Supabase
  */
-export async function loadFinancialDnaSessionById(sessionId: string): Promise<any | null> {
+export async function loadFinancialDnaSessionById(
+  sessionId: string
+): Promise<FinancialDnaSessionRecord | null> {
   const allSessions = await loadFinancialDnaSessions();
   const found = allSessions.find((s) => s.id === sessionId);
   if (found) return found;
 
-  // Direct fetch from Supabase if not in list
   const session = await getCurrentUserSession();
-  if (session?.user?.id) {
-    try {
-      const supabase = createClient();
-      const rowKey = `${session.user.id}:dna:${sessionId}`;
-      const { data } = await supabase
-        .from("digital_twins")
-        .select("encrypted_payload")
-        .eq("user_id", rowKey)
-        .single();
+  if (!session?.user?.id) return null;
 
-      if (data?.encrypted_payload) {
-        return JSON.parse(data.encrypted_payload);
-      }
-    } catch (e) {
-      console.warn("Error fetching single session row:", e);
+  try {
+    const supabase = createClient();
+    const rowKey = `${session.user.id}:dna:${sessionId}`;
+    const { data } = await supabase
+      .from("digital_twins")
+      .select("encrypted_payload")
+      .eq("user_id", rowKey)
+      .single();
+
+    if (data?.encrypted_payload) {
+      const decrypted = await decryptVaultPayload<FinancialDnaSessionRecord>(
+        session.user.id,
+        session.access_token,
+        data.encrypted_payload
+      );
+      return decrypted?.value || null;
     }
+  } catch (e) {
+    console.warn("Error fetching single session row:", e);
   }
 
   return null;
 }
 
 /**
- * Save user goals to vault & database storage
- * Ensures user goals are permanently preserved in the cloud database unless explicitly deleted by user
+ * Save user goals exclusively to Supabase encrypted vault
  */
-export async function saveUserGoals(goals: any[]): Promise<boolean> {
+export async function saveUserGoals(goals: unknown[]): Promise<boolean> {
   const session = await getCurrentUserSession();
+  if (!session?.user?.id) return false;
 
-  // Local storage for instantaneous UI response
-  if (typeof window !== "undefined") {
-    localStorage.setItem("VALARCHIX_USER_GOALS", JSON.stringify(goals));
-  }
-
-  // Persist directly as dedicated cloud row in database if signed in
-  if (session?.user?.id) {
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.from("digital_twins").upsert({
+  try {
+    const supabase = createClient();
+    const encryptedPayload = await encryptVaultPayload(
+      session.user.id,
+      session.access_token,
+      goals
+    );
+    const { error } = await supabase.from("digital_twins").upsert(
+      {
         user_id: `${session.user.id}:goals`,
-        encrypted_payload: JSON.stringify(goals),
+        encrypted_payload: encryptedPayload,
         updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
-      if (error) {
-        console.warn("Supabase goals upsert error:", error);
-      }
-    } catch (err) {
-      console.warn("Goals database save error:", err);
+      },
+      { onConflict: "user_id" }
+    );
+    if (error) {
+      console.warn("Supabase goals upsert error:", error);
+      return false;
     }
+  } catch (err) {
+    console.warn("Goals database save error:", err);
+    return false;
   }
 
-  // Also sync to master digital twin
+  // Also sync to master digital twin if present
   const twin = await loadDigitalTwinFromVault();
   if (twin) {
-    const updated = { ...twin, goals, updatedAt: new Date().toISOString() };
+    const updated: FinancialDigitalTwin = {
+      ...twin,
+      goals: goals as FinancialDigitalTwin["goals"],
+      updatedAt: new Date().toISOString(),
+    };
     await saveDigitalTwinToVault(updated);
   }
   return true;
 }
 
 /**
- * Load user goals from database & vault
- * Returns exact user goals without any starter dummy mocks
+ * Load user goals exclusively from Supabase
  */
-export async function loadUserGoals(): Promise<any[]> {
+export async function loadUserGoals(): Promise<FinancialDigitalTwin["goals"]> {
   const session = await getCurrentUserSession();
+  if (!session?.user?.id) return [];
 
-  // 1. If signed in, query user's dedicated goals record in cloud database
-  if (session?.user?.id) {
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("digital_twins")
-        .select("encrypted_payload")
-        .eq("user_id", `${session.user.id}:goals`)
-        .single();
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("digital_twins")
+      .select("encrypted_payload")
+      .eq("user_id", `${session.user.id}:goals`)
+      .single();
 
-      if (!error && data?.encrypted_payload) {
-        const parsed = JSON.parse(data.encrypted_payload);
-        if (Array.isArray(parsed)) {
-          if (typeof window !== "undefined") {
-            localStorage.setItem("VALARCHIX_USER_GOALS", JSON.stringify(parsed));
-          }
-          return parsed;
+    if (!error && data?.encrypted_payload) {
+      const decrypted = await decryptVaultPayload<FinancialDigitalTwin["goals"]>(
+        session.user.id,
+        session.access_token,
+        data.encrypted_payload
+      );
+      if (decrypted && Array.isArray(decrypted.value)) {
+        if (decrypted.isLegacy) {
+          void saveUserGoals(decrypted.value);
         }
+        return decrypted.value;
       }
-    } catch (err) {
-      console.warn("Error loading user goals from database:", err);
     }
+  } catch (err) {
+    console.warn("Error loading user goals from database:", err);
   }
 
-  // 2. Check master digital twin in vault
   const twin = await loadDigitalTwinFromVault();
   if (twin?.goals && Array.isArray(twin.goals) && twin.goals.length > 0) {
     return twin.goals;
   }
 
-  // 3. Fallback to localStorage
-  if (typeof window !== "undefined") {
-    const raw = localStorage.getItem("VALARCHIX_USER_GOALS");
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {
-        // ignore
-      }
-    }
-  }
-
   return [];
 }
-

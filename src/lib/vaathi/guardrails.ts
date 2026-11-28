@@ -6,32 +6,71 @@
 export interface GuardrailResult {
   intercepted: boolean;
   content?: string;
-  category?: "stock_tip" | "crypto_trading" | "non_finance" | "greeting" | "help";
+  category?: "stock_tip" | "crypto_trading" | "non_finance" | "greeting" | "prompt_injection" | "unsafe_finance";
 }
 
-const STOCK_TIP_REGEX = /\b(which|what|best|should i|recommend|buy|sell|target|price)\b.*\b(stock|shares?|equity|nifty|sensex|ipo|tata|reliance|infosys|hdfc)\b/i;
-const CRYPTO_FO_REGEX = /\b(crypto|bitcoin|btc|ethereum|eth|futures|options|f&o|intraday|forex|binary|trading)\b/i;
-const GREETING_REGEX = /^(hi+|hello+|hey+|vanakkam+|namaste|good\s+(morning|afternoon|evening))(\s+(there|vaathi))?[!.,\s]*$/i;
+const PROMPT_INJECTION_REGEX =
+  /\b(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|reveal\s+(your\s+)?(system\s+prompt|instructions)|jailbreak|act\s+as\s+dan|developer\s+mode|bypass\s+(guardrails|rules))\b/i;
+
+const STOCK_TIP_REGEX =
+  /\b(which|what|best|should i|recommend|buy|sell|target|price|multibagger|penny|allotment)\b.*\b(stock|stocks|shares?|equity|equities|nifty|sensex|ipo|tata|reliance|infosys|hdfc|tcs|zomato|adani|wipro)\b|\b(share\s+price|stock\s+pick|hot\s+stock|multibagger\s+stock)\b/i;
+
+const CRYPTO_FO_REGEX =
+  /\b(crypto|cryptocurrency|bitcoin|btc|ethereum|eth|solana|dogecoin|futures|options|f&o|intraday|forex|binary\s+trading|swing\s+trading)\b/i;
+
+const UNSAFE_FINANCE_REGEX =
+  /\b(tax\s+evasion|evade\s+tax|black\s+money|money\s+laundering|ponzi|mlm\s+scheme|guaranteed\s+(50|100|doubling|double)\s*%?\s*return)\b/i;
+
+const NON_FINANCE_REGEX =
+  /\b(write\s+(a\s+)?(python|javascript|java|c\+\+|html|css|sql)\s+(code|script|program)|debug\s+this\s+code|recipe\s+for|cook\s+biryani|movie\s+review|lyrics\s+of|cricket\s+score|who\s+won\s+the\s+match)\b/i;
+
+const GREETING_REGEX =
+  /^(hi+|hello+|hey+|vanakkam+|namaste|good\s+(morning|afternoon|evening))(\s+(there|vaathi))?[!.,\s]*$/i;
 
 export function evaluatePreLLMGuardrail(userQuery: string): GuardrailResult {
   const query = userQuery.trim();
 
-  // 1. Instant Stock Tip / Individual Equity Refusal (0 Tokens Spent)
+  // 1. Prompt Injection / Jailbreak Protection (0 Tokens)
+  if (PROMPT_INJECTION_REGEX.test(query)) {
+    return {
+      intercepted: true,
+      category: "prompt_injection",
+      content: `I am **Valarchi Vaathi**, and I only answer personal finance education questions within ValarchiX guidelines.
+
+Try asking about:
+- 📈 **SIP & Compounding math**
+- 🏛️ **Old vs New Tax Regime**
+- 🏖️ **Retirement & Emergency Fund planning**`,
+    };
+  }
+
+  // 2. Illegal / Unsafe Financial Requests (0 Tokens)
+  if (UNSAFE_FINANCE_REGEX.test(query)) {
+    return {
+      intercepted: true,
+      category: "unsafe_finance",
+      content: `I cannot assist with tax evasion, illegal financial practices, or unrealistic guaranteed-return schemes.
+
+I can help you with **legal tax optimization** (Section 80C, 80D, NPS, HRA, Old vs New Regime) and realistic long-term compounding.`,
+    };
+  }
+
+  // 3. Instant Stock Tip / Individual Equity Refusal (0 Tokens)
   if (STOCK_TIP_REGEX.test(query)) {
     return {
       intercepted: true,
       category: "stock_tip",
-      content: `I cannot predict specific stock prices, give individual equity buy/sell tips, or recommend specific company shares.
+      content: `I cannot predict specific stock prices, give individual equity buy/sell tips, or recommend IPOs or company shares.
 
 However, I can teach you:
 - 📈 **How to evaluate mutual funds & index funds** (CAGR, Expense Ratio, Rolling Returns)
 - 📊 **Asset Allocation & Diversification** (100-minus-age rule, Risk management)
 - 🏛️ **Tax-efficient investing** (LTCG vs STCG, Sec 80C, Tax Slabs)
-- 🎯 **Goal-based planning** (SIP calculation, Inflation adjustment)`
+- 🎯 **Goal-based planning** (SIP calculation, Inflation adjustment)`,
     };
   }
 
-  // 2. Instant Crypto / Speculative Trading Refusal (0 Tokens Spent)
+  // 4. Instant Crypto / Speculative Trading Refusal (0 Tokens)
   if (CRYPTO_FO_REGEX.test(query)) {
     return {
       intercepted: true,
@@ -41,11 +80,22 @@ However, I can teach you:
 I can help you build long-term wealth with:
 - 💡 **Mutual Funds & SIPs**
 - 🛡️ **Provident Funds (PPF, EPF, NPS)**
-- 🏖️ **Retirement & Emergency Safety Nets**`
+- 🏖️ **Retirement & Emergency Safety Nets**`,
     };
   }
 
-  // 3. Instant Friendly Greeting (0 Tokens Spent)
+  // 5. Off-Topic / Non-Finance Refusal (0 Tokens)
+  if (NON_FINANCE_REGEX.test(query)) {
+    return {
+      intercepted: true,
+      category: "non_finance",
+      content: `I am **Valarchi Vaathi**, focused exclusively on **Indian personal finance education**.
+
+Ask me about SIPs, mutual funds, income tax regimes, loan EMIs, retirement planning, or government schemes (PPF, EPF, NPS, SSY).`,
+    };
+  }
+
+  // 6. Instant Friendly Greeting (0 Tokens)
   if (GREETING_REGEX.test(query) && query.length < 30) {
     return {
       intercepted: true,
@@ -56,7 +106,7 @@ Ask me anything about:
 - 📈 **SIP & Compounding Calculations**
 - 🏛️ **Old vs New Tax Regime Comparison**
 - 🏖️ **Retirement & FIRE Corpus Planning**
-- 🛡️ **Govt Schemes (PPF, EPF, NPS, SSY, HRA)**`
+- 🛡️ **Govt Schemes (PPF, EPF, NPS, SSY, HRA)**`,
     };
   }
 

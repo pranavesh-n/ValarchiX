@@ -1,0 +1,28 @@
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6]:
+          - link "Sikkanam Sikkanam · Tamil Nadu" [ref=e7] [cursor=pointer]:
+            - /url: /
+            - img "Sikkanam" [ref=e9]
+            - generic [ref=e10]: Sikkanam
+            - generic [ref=e11]: · Tamil Nadu
+          - navigation [ref=e12]:
+            - link "Home" [ref=e13] [cursor=pointer]:
+              - /url: /
+            - link "Explore" [ref=e14] [cursor=pointer]:
+              - /url: /explore
+            - link "Plan" [ref=e15] [cursor=pointer]:
+              - /url: /plan
+            - link "Book" [ref=e16] [cursor=pointer]:
+              - /url: /booking
+            - link "Profile" [ref=e17] [cursor=pointer]:
+              - /url: /profile
+            - link "Ask Sikkanam AI" [ref=e18] [cursor=pointer]:
+              - /url: /ai
+        - button "Sign in / Sign up" [ref=e23] [cursor=pointer]
+    - main [ref=e31]

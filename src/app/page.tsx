@@ -269,7 +269,7 @@ export default function HomePage() {
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 max-w-full pb-1">
             {SUITE_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}

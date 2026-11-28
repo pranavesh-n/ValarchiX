@@ -1,0 +1,7 @@
+[   14240ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:3000/api/profile:1
+[   14251ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:3000/api/vault/key:1
+[   14272ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:3000/api/profile:1
+[  112910ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:3000/beyond-fds?_rsc=N_VArvFsXijtd_BH:1
+[  112910ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:3000/decision-replay?_rsc=N_VArvFsXijtd_BH:1
+[  112912ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:3000/time-machine?_rsc=N_VArvFsXijtd_BH:1
+[  112912ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:3000/portfolio-intelligence?_rsc=N_VArvFsXijtd_BH:1

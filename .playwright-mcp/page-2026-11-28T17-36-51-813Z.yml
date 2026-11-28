@@ -1,0 +1,205 @@
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - link "ValarchiX Valarchi X" [ref=f3e4] [cursor=pointer]:
+        - /url: /
+        - img "ValarchiX" [ref=f3e7]
+        - generic [ref=f3e10]:
+          - text: Valarchi
+          - generic [ref=f3e11]: X
+      - generic [ref=f3e12]:
+        - button "Switch to Light Theme" [ref=f3e13] [cursor=pointer]
+        - button "All 56+ Tools & Categories" [ref=f3e20] [cursor=pointer]
+        - button "Sign In" [ref=f3e23] [cursor=pointer]
+  - navigation [ref=f3e30]:
+    - generic [ref=f3e31]:
+      - button "Home" [ref=f3e32] [cursor=pointer]
+      - button "Engines" [ref=f3e37] [cursor=pointer]
+      - button "Tools" [ref=f3e44] [cursor=pointer]
+      - button "Calc" [ref=f3e50] [cursor=pointer]
+      - button "Vaathi" [ref=f3e54] [cursor=pointer]
+      - button "Profile" [ref=f3e59] [cursor=pointer]
+  - generic [ref=f3e64]:
+    - main [ref=f3e65]:
+      - generic [ref=f3e66]:
+        - generic [ref=f3e68]:
+          - generic [ref=f3e69]:
+            - generic [ref=f3e70]: Next-Gen Financial Knowledge OS
+            - heading "Invest with clarity. Plan for your Financial DNA& Goals." [level=1] [ref=f3e75]: Invest with clarity.Plan for your Financial DNA& Goals.
+            - paragraph [ref=f3e76]: «We don't tell what to pick, we tell how to pick» — deterministic intelligence, inflation-proof roadmaps, and zero-knowledge client-side encryption.
+            - generic [ref=f3e77]:
+              - link "Start Financial DNA" [ref=f3e78] [cursor=pointer]:
+                - /url: /financial-dna
+              - link "Explore GoalX" [ref=f3e82] [cursor=pointer]:
+                - /url: /goalx
+              - link "Ask Vaathi AI 🎓" [ref=f3e88] [cursor=pointer]:
+                - /url: /vaathi
+            - link [ref=f3e93] [cursor=pointer]:
+              - /url: https://sellwithboost.com
+              - img "Listed on Sell With boost" [ref=f3e94]
+          - generic [ref=f3e95]:
+            - generic [ref=f3e96]:
+              - generic [ref=f3e97]:
+                - generic [ref=f3e98]: 100% Client-Side Vault
+                - heading "₹0 Data Leakage Risk" [level=4] [ref=f3e99]
+                - paragraph [ref=f3e100]: Zero-knowledge encrypted before storage
+              - generic [ref=f3e101]: Zero-Knowledge
+            - generic [ref=f3e102]:
+              - generic [ref=f3e103]:
+                - generic [ref=f3e104]: 8 Deterministic Pillars
+                - heading "Scientific DNA Scoring" [level=4] [ref=f3e105]
+                - paragraph [ref=f3e106]: Emergency, needs, wants, term & equity velocity
+              - generic [ref=f3e107]: Objective Math
+            - generic [ref=f3e108]:
+              - generic [ref=f3e109]:
+                - generic [ref=f3e110]: 56+ Calculators & Engines
+                - heading "Instant Financial Clarity" [level=4] [ref=f3e111]
+                - paragraph [ref=f3e112]: Category inflation, step-up roadmaps & tax hubs
+              - generic [ref=f3e113]: Full Suite
+        - generic [ref=f3e114]:
+          - generic [ref=f3e115]:
+            - generic [ref=f3e116]:
+              - generic [ref=f3e117]: Complete 30+ Tools Directory
+              - heading "Strictly Segregated Financial Calculators & Engines" [level=2] [ref=f3e118]
+              - paragraph [ref=f3e119]: Every tool is categorized by life intent — no messy dumping, completely focused.
+            - generic [ref=f3e120]:
+              - button "Wealth & Compounding" [ref=f3e121] [cursor=pointer]
+              - button "Budgeting & Daily Cash Flow" [ref=f3e122] [cursor=pointer]
+              - button "Retirement & Sovereign Schemes" [ref=f3e123] [cursor=pointer]
+              - button "Tax, Debt & Analyzers" [ref=f3e124] [cursor=pointer]
+          - generic [ref=f3e125]:
+            - generic [ref=f3e127]:
+              - heading "Wealth & Compounding 10 Tools" [level=3] [ref=f3e128]:
+                - generic [ref=f3e129]: Wealth & Compounding
+                - generic [ref=f3e130]: 10 Tools
+              - paragraph [ref=f3e131]: Exponential growth, SIP step-up solvers, and irregular cash flow metrics.
+            - generic [ref=f3e132]:
+              - link "SIP Simulator Systematic monthly investing compounding Open Engine" [ref=f3e133] [cursor=pointer]:
+                - /url: /sip
+                - generic [ref=f3e134]:
+                  - heading "SIP Simulator" [level=4] [ref=f3e140]
+                  - paragraph [ref=f3e141]: Systematic monthly investing compounding
+                - generic [ref=f3e142]: Open Engine
+              - link "Fixed Deposit (FD) Bank & corporate FD growth with 0%-30% tax slabs Open Engine" [ref=f3e146] [cursor=pointer]:
+                - /url: /fd
+                - generic [ref=f3e147]:
+                  - heading "Fixed Deposit (FD)" [level=4] [ref=f3e151]
+                  - paragraph [ref=f3e152]: Bank & corporate FD growth with 0%-30% tax slabs
+                - generic [ref=f3e153]: Open Engine
+              - 'link "SIP vs FD Comparison Real purchasing power: Equity MF vs Bank FD Open Engine" [ref=f3e157] [cursor=pointer]':
+                - /url: /sip-vs-fd
+                - generic [ref=f3e158]:
+                  - heading "SIP vs FD Comparison" [level=4] [ref=f3e164]
+                  - paragraph [ref=f3e165]: "Real purchasing power: Equity MF vs Bank FD"
+                - generic [ref=f3e166]: Open Engine
+              - link "Step Up SIP Annual income increment compounding Open Engine" [ref=f3e170] [cursor=pointer]:
+                - /url: /step-up-sip
+                - generic [ref=f3e171]:
+                  - heading "Step Up SIP" [level=4] [ref=f3e176]
+                  - paragraph [ref=f3e177]: Annual income increment compounding
+                - generic [ref=f3e178]: Open Engine
+              - link "Compound Interest Exponential curve time simulator Open Engine" [ref=f3e182] [cursor=pointer]:
+                - /url: /compound-interest
+                - generic [ref=f3e183]:
+                  - heading "Compound Interest" [level=4] [ref=f3e188]
+                  - paragraph [ref=f3e189]: Exponential curve time simulator
+                - generic [ref=f3e190]: Open Engine
+              - link "Cost of Delay Wealth permanently lost by waiting Open Engine" [ref=f3e194] [cursor=pointer]:
+                - /url: /cost-of-delay
+                - generic [ref=f3e195]:
+                  - heading "Cost of Delay" [level=4] [ref=f3e200]
+                  - paragraph [ref=f3e201]: Wealth permanently lost by waiting
+                - generic [ref=f3e202]: Open Engine
+              - link "Child Legacy Engine 18-25 yr generational compounding Open Engine" [ref=f3e206] [cursor=pointer]:
+                - /url: /child-legacy
+                - generic [ref=f3e207]:
+                  - heading "Child Legacy Engine" [level=4] [ref=f3e212]
+                  - paragraph [ref=f3e213]: 18-25 yr generational compounding
+                - generic [ref=f3e214]: Open Engine
+              - link "Recurring Deposit (RD) Bank & Post Office RD math Open Engine" [ref=f3e218] [cursor=pointer]:
+                - /url: /rd
+                - generic [ref=f3e219]:
+                  - heading "Recurring Deposit (RD)" [level=4] [ref=f3e225]
+                  - paragraph [ref=f3e226]: Bank & Post Office RD math
+                - generic [ref=f3e227]: Open Engine
+              - link "ROI & CAGR Metric Annualized point-to-point returns Open Engine" [ref=f3e231] [cursor=pointer]:
+                - /url: /roi
+                - generic [ref=f3e232]:
+                  - heading "ROI & CAGR Metric" [level=4] [ref=f3e237]
+                  - paragraph [ref=f3e238]: Annualized point-to-point returns
+                - generic [ref=f3e239]: Open Engine
+              - link "XIRR Calculator Accurate realized cash flow XIRR Open Engine" [ref=f3e243] [cursor=pointer]:
+                - /url: /xirr
+                - generic [ref=f3e244]:
+                  - heading "XIRR Calculator" [level=4] [ref=f3e248]
+                  - paragraph [ref=f3e249]: Accurate realized cash flow XIRR
+                - generic [ref=f3e250]: Open Engine
+        - generic [ref=f3e254]:
+          - generic [ref=f3e255]:
+            - generic [ref=f3e256]:
+              - generic [ref=f3e257]: Compounding Power Simulator
+              - heading "Small Monthly Investments, Massive Future Freedom" [level=2] [ref=f3e258]
+              - paragraph [ref=f3e259]: Adjust monthly SIP and tenure to witness how compounding turns disciplined habits into exponential wealth.
+            - link "Open Full SIP Calculator ➔" [ref=f3e260] [cursor=pointer]:
+              - /url: /sip
+          - generic [ref=f3e261]:
+            - generic [ref=f3e262]:
+              - generic [ref=f3e263]:
+                - generic [ref=f3e264]:
+                  - generic [ref=f3e265]: Monthly Investment (SIP)
+                  - generic [ref=f3e266]: ₹10,000/mo
+                - slider [ref=f3e267] [cursor=pointer]: "10000"
+                - generic [ref=f3e268]:
+                  - generic [ref=f3e269]: ₹1,000
+                  - generic [ref=f3e270]: ₹25,000
+                  - generic [ref=f3e271]: ₹50,000
+                  - generic [ref=f3e272]: ₹1,00,000
+              - generic [ref=f3e273]:
+                - generic [ref=f3e274]:
+                  - generic [ref=f3e275]: Investment Tenure (Years)
+                  - generic [ref=f3e276]: 15 Years
+                - slider [ref=f3e277] [cursor=pointer]: "15"
+                - generic [ref=f3e278]:
+                  - generic [ref=f3e279]: 3 Yrs
+                  - generic [ref=f3e280]: 10 Yrs
+                  - generic [ref=f3e281]: 20 Yrs
+                  - generic [ref=f3e282]: 30 Yrs
+              - generic [ref=f3e283]:
+                - generic [ref=f3e284]:
+                  - generic [ref=f3e285]: Expected Return (% p.a.)
+                  - generic [ref=f3e286]: 10% CAGR
+                - generic [ref=f3e287]:
+                  - button "10%" [ref=f3e288] [cursor=pointer]
+                  - button "12%" [ref=f3e289] [cursor=pointer]
+                  - button "14%" [ref=f3e290] [cursor=pointer]
+                  - button "15%" [ref=f3e291] [cursor=pointer]
+            - generic [ref=f3e292]:
+              - generic [ref=f3e293]:
+                - generic [ref=f3e294]: Total Projected Future Corpus
+                - generic [ref=f3e295]: ₹41.79 Lakh
+                - generic [ref=f3e296]: ₹41,79,243
+              - generic [ref=f3e301]:
+                - generic [ref=f3e302]: "● Invested: ₹18 Lakh"
+                - generic [ref=f3e303]: "● Gain: ₹23.79 Lakh"
+              - generic [ref=f3e304]:
+                - generic [ref=f3e305]:
+                  - generic [ref=f3e306]: Wealth Multiplier
+                  - generic [ref=f3e307]: 2.3x Gain
+                - generic [ref=f3e308]:
+                  - generic [ref=f3e309]: Compounding Effect
+                  - generic [ref=f3e310]: 57% of Corpus
+              - link "Convert to Inflation-Proof Goal" [ref=f3e311] [cursor=pointer]:
+                - /url: /goalx
+    - contentinfo [ref=f3e315]:
+      - generic [ref=f3e316]:
+        - paragraph [ref=f3e317]: 💡 “We don't tell what to pick, we tell how to pick”
+        - paragraph [ref=f3e318]:
+          - text: ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full
+          - link "Disclaimer & Legal Disclosures" [ref=f3e319] [cursor=pointer]:
+            - /url: /disclaimer
+          - text: before using the platform.
+        - link [ref=f3e321] [cursor=pointer]:
+          - /url: https://sellwithboost.com
+          - img "Listed on Sell With boost" [ref=f3e322]
+        - paragraph [ref=f3e323]: © 2026 ValarchiX. All rights reserved.
+  - alert [ref=f3e324]

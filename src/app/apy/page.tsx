@@ -146,7 +146,7 @@ export default function ApyCalculator() {
             {/* Pension Target Radio Buttons */}
             <div className="space-y-2">
               <label className="text-xs text-muted-grey block font-semibold">Desired Monthly Pension</label>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                 {PENSION_LEVELS.map((level, idx) => (
                   <button
                     key={level}

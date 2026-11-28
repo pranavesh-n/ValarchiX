@@ -179,7 +179,7 @@ export default function CreditCardPayoffCalculator() {
 
         <div className="lg:col-span-2 space-y-6">
           {/* Scenario comparison */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {scenarios.map((s) => (
               <div key={s.label} className="p-4 rounded-xl border border-border-navy bg-navy-card/45">
                 <div className="w-2.5 h-2.5 rounded-full mb-2" style={{ background: s.color }} />

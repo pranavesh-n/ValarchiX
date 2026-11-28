@@ -249,12 +249,12 @@ export default function DebtFundExplorer() {
       </div>
 
       {/* Sovereign Baselines Dashboard */}
-      <div className="p-5 rounded-2xl border border-border-navy bg-navy-card/30 grid grid-cols-3 gap-4 shadow-lg">
+      <div className="p-5 rounded-2xl border border-border-navy bg-navy-card/30 grid grid-cols-1 sm:grid-cols-3 gap-4 shadow-lg">
         <div className="text-center md:text-left">
           <span className="text-[10px] uppercase font-bold text-muted-grey block">RBI Policy Repo Rate</span>
           <span className="text-lg md:text-xl font-extrabold text-white block mt-1">{rates.repoRate}%</span>
         </div>
-        <div className="text-center md:text-left border-l border-r border-border-navy/60 px-4">
+        <div className="text-center md:text-left border-y sm:border-y-0 sm:border-l sm:border-r border-border-navy/60 py-3 sm:py-0 sm:px-4">
           <span className="text-[10px] uppercase font-bold text-muted-grey block">Sovereign 10Y Bond Yield</span>
           <span className="text-lg md:text-xl font-extrabold text-emerald block mt-1">{rates.bondYield10Y}%</span>
         </div>

@@ -745,7 +745,7 @@ export default function PortfolioAnalyzer() {
           </div>
 
           {/* Diagnostic Metrics Grid */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div className="p-4 rounded-xl border border-border-navy bg-navy-card/30">
               <span className="text-[10px] uppercase font-bold text-muted-grey block">Portfolio Risk</span>
               <p className="text-sm font-bold text-white mt-1">{calculations.riskLabel}</p>

@@ -486,7 +486,7 @@ export default function RentVsBuyPage() {
             </div>
 
             {/* Loan parameters */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-[11px] text-muted-grey uppercase">Down Pmt %</label>
                 <input

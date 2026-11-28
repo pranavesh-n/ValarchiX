@@ -1,12 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://aadevubgvpjvzwpdzory.supabase.co";
-const SUPABASE_ANON_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhZGV2dWJndnBqdnp3cGR6b3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NTM1NTcsImV4cCI6MjEwMjAyOTU1N30._Gptq2IxOa4DAAyCGS_8sTICG2VV4eIfxIuhlBPdNYc";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
@@ -28,7 +22,8 @@ export async function proxy(request: NextRequest) {
   }
 
   try {
-    const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    const { url, anonKey } = getSupabaseConfig();
+    const supabase = createServerClient(url, anonKey, {
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -50,7 +45,7 @@ export async function proxy(request: NextRequest) {
 
     await supabase.auth.getUser();
   } catch {
-    // Non-blocking: allow public/unauthenticated rendering if refresh fails.
+    // Non-blocking: allow public/unauthenticated rendering if refresh fails or env is unset.
   }
 
   return response;

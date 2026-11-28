@@ -181,10 +181,21 @@ export async function executeSinglePassVaathi(
           } else if (tc.name === "emergencyFundCalc") {
             calculations.push(`**Emergency Safety Net:**\nBased on essential monthly expenses of **₹${(data.monthlyExpenses || 0).toLocaleString("en-IN")}**, your recommended emergency buffer (${data.monthsOfSafety || 6} months) is **₹${(data.requiredEmergencyFund || 0).toLocaleString("en-IN")}**.\n- Cash in Bank (20%): ₹${(data.recommendedAllocation?.instantCashInBank || 0).toLocaleString("en-IN")}\n- Liquid/Arbitrage Funds (80%): ₹${(data.recommendedAllocation?.liquidOrArbitrageFunds || 0).toLocaleString("en-IN")}`);
           } else {
-            // Human-friendly key-value rendering (no raw JSON!)
+            // Human-friendly key-value rendering without mislabeling years/rates as ₹
+            const isNonCurrencyKey = (key: string) =>
+              /(year|month|age|rate|pct|percent|ratio|tenure|count|score|multiple|slab|stepup)/i.test(key);
             const formattedLines = Object.entries(data)
-              .filter(([k]) => typeof data[k] !== "object")
-              .map(([k, v]) => `- **${k.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}**: ${typeof v === "number" ? "₹" + v.toLocaleString("en-IN") : String(v)}`);
+              .filter(([, v]) => v !== null && typeof v !== "object")
+              .map(([k, v]) => {
+                const label = k.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
+                let formattedVal = String(v);
+                if (typeof v === "number") {
+                  formattedVal = isNonCurrencyKey(k)
+                    ? v.toLocaleString("en-IN")
+                    : `₹${v.toLocaleString("en-IN")}`;
+                }
+                return `- **${label}**: ${formattedVal}`;
+              });
             calculations.push(`**${tc.name.replace("Calc", " Calculator")} Result:**\n${formattedLines.join("\n")}`);
           }
         } catch (toolErr) {
@@ -194,9 +205,25 @@ export async function executeSinglePassVaathi(
     }
   }
 
+  const textContent =
+    typeof response.content === "string"
+      ? response.content.trim()
+      : Array.isArray(response.content)
+      ? response.content
+          .map((block: unknown) =>
+            typeof block === "string"
+              ? block
+              : typeof block === "object" && block !== null && "text" in block
+              ? String((block as { text: unknown }).text)
+              : ""
+          )
+          .join("")
+          .trim()
+      : "";
+
   let finalContent = "";
-  if (typeof response.content === "string" && response.content.trim()) {
-    finalContent = response.content + (calculations.length > 0 ? "\n\n" + calculations.join("\n\n") : "");
+  if (textContent) {
+    finalContent = textContent + (calculations.length > 0 ? "\n\n" + calculations.join("\n\n") : "");
   } else {
     finalContent = calculations.join("\n\n");
   }
