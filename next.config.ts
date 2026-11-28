@@ -12,7 +12,7 @@ const cspDirectives = [
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://cdnjs.cloudflare.com https://cdn.jsdelivr.net`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
   "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
-  "img-src 'self' data: blob: https://sellwithboost.com https://*.supabase.co",
+  "img-src 'self' data: blob: https://sellwithboost.com https://*.supabase.co https://*.googleusercontent.com https://avatars.githubusercontent.com",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.mfapi.in https://www.amfiindia.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

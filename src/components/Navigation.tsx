@@ -57,6 +57,7 @@ import {
 } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
 import { getPrimaryFirstName, setCachedUserInfo } from "@/lib/passcode";
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface NavItem {
   name: string;
@@ -362,8 +363,6 @@ export default function Navigation() {
   const rawName = session?.user?.user_metadata?.full_name || session?.user?.email?.split("@")[0] || "User";
   const userName = session?.user ? getPrimaryFirstName(rawName) : "User";
   const userEmail = session?.user?.email || "";
-  const userAvatar = session?.user?.user_metadata?.avatar_url;
-  const userInitial = userName.charAt(0).toUpperCase() || "U";
 
   return (
     <>
@@ -768,13 +767,13 @@ export default function Navigation() {
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                   className="flex items-center gap-2.5 px-3.5 py-2 rounded-full border border-border-navy bg-navy-card hover:bg-navy-light text-heading transition shadow-sm cursor-pointer"
                 >
-                  {userAvatar ? (
-                    <img src={userAvatar} alt={userName} className="w-7 h-7 rounded-full object-cover border border-emerald/50" />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-emerald to-indigo-500 text-slate-950 flex items-center justify-center font-black text-xs shadow-inner">
-                      {userInitial}
-                    </div>
-                  )}
+                  <UserAvatar
+                    user={session?.user}
+                    name={userName}
+                    sizeClassName="w-7 h-7"
+                    imgClassName="rounded-full object-cover border border-emerald/50"
+                    fallbackClassName="rounded-full bg-gradient-to-tr from-emerald to-indigo-500 text-slate-950 flex items-center justify-center font-black text-xs shadow-inner"
+                  />
                   <span className="font-extrabold text-xs sm:text-sm hidden sm:inline max-w-[130px] truncate">
                     {userName}
                   </span>

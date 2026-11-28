@@ -1,0 +1,104 @@
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - link "ValarchiX Valarchi X" [ref=f3e4] [cursor=pointer]:
+        - /url: /
+        - img "ValarchiX" [ref=f3e7]
+        - generic [ref=f3e10]:
+          - text: Valarchi
+          - generic [ref=f3e11]: X
+      - navigation [ref=f3e12]:
+        - button "Plan your goals" [ref=f3e14] [cursor=pointer]
+        - button "Our engines" [ref=f3e19] [cursor=pointer]
+        - button "Screeners & Analyzers" [ref=f3e24] [cursor=pointer]
+        - button "Calculators" [ref=f3e29] [cursor=pointer]
+        - link "Vaathi 🎓" [ref=f3e33] [cursor=pointer]:
+          - /url: /vaathi
+        - link "Profile" [ref=f3e34] [cursor=pointer]:
+          - /url: /profile
+      - generic [ref=f3e35]:
+        - button "Switch to Light Theme" [ref=f3e36] [cursor=pointer]
+        - button "Sign In" [ref=f3e44] [cursor=pointer]
+  - generic [ref=f3e51]:
+    - main [ref=f3e52]:
+      - generic [ref=f3e53]:
+        - generic [ref=f3e54]:
+          - img "ValarchiX" [ref=f3e57]
+          - generic [ref=f3e58]:
+            - heading "Guest Investor" [level=1] [ref=f3e59]
+            - generic [ref=f3e60]: Not signed in · Connect Google to sync
+          - button "Sign In with Google" [ref=f3e63] [cursor=pointer]
+        - generic [ref=f3e70]:
+          - link "DNA Score Start Assessment" [ref=f3e71] [cursor=pointer]:
+            - /url: /financial-dna
+            - generic [ref=f3e76]:
+              - generic [ref=f3e77]: DNA Score
+              - generic [ref=f3e78]: Start Assessment
+          - link "0 Goals Active Plan Your Goals" [ref=f3e79] [cursor=pointer]:
+            - /url: /goalx
+            - generic [ref=f3e85]:
+              - generic [ref=f3e86]: 0 Goals Active
+              - generic [ref=f3e87]: Plan Your Goals
+        - generic [ref=f3e88]:
+          - generic [ref=f3e89]:
+            - heading "Financial DNA Session History (0)" [level=2] [ref=f3e90]
+            - link "+ New Analysis" [ref=f3e94] [cursor=pointer]:
+              - /url: /financial-dna
+          - generic [ref=f3e95]:
+            - paragraph [ref=f3e96]: No Financial DNA sessions saved yet.
+            - link "Start First Assessment" [ref=f3e97] [cursor=pointer]:
+              - /url: /financial-dna
+        - generic [ref=f3e100]:
+          - heading "Security & Privacy" [level=2] [ref=f3e101]
+          - generic [ref=f3e102]:
+            - button "App Passcode Lock Require 4-digit PIN to open ValarchiX OFF" [ref=f3e103] [cursor=pointer]:
+              - generic [ref=f3e109]:
+                - generic [ref=f3e110]: App Passcode Lock
+                - generic [ref=f3e111]: Require 4-digit PIN to open ValarchiX
+              - generic [ref=f3e112]: "OFF"
+            - button "Clear Temporary Cache Reset local session state & refresh financial cache" [ref=f3e113] [cursor=pointer]:
+              - generic [ref=f3e119]:
+                - generic [ref=f3e120]: Clear Temporary Cache
+                - generic [ref=f3e121]: Reset local session state & refresh financial cache
+        - generic [ref=f3e124]:
+          - heading "App Experience" [level=2] [ref=f3e125]
+          - generic [ref=f3e126]:
+            - button "Appearance & Theme Currently using Dark Mode (Tap to switch to Light) Dark 🌙" [ref=f3e127] [cursor=pointer]:
+              - generic [ref=f3e136]:
+                - generic [ref=f3e137]: Appearance & Theme
+                - generic [ref=f3e138]: Currently using Dark Mode (Tap to switch to Light)
+              - generic [ref=f3e139]: Dark 🌙
+            - generic [ref=f3e143] [cursor=pointer]:
+              - generic [ref=f3e148]:
+                - generic [ref=f3e149]: ValarchiX App
+                - generic [ref=f3e150]: Install app on your home screen
+              - generic [ref=f3e151]: Install App
+            - button "What's New in ValarchiX Feature release notes & suite updates" [ref=f3e152] [cursor=pointer]:
+              - generic [ref=f3e158]:
+                - generic [ref=f3e159]: What's New in ValarchiX
+                - generic [ref=f3e160]: Feature release notes & suite updates
+        - generic [ref=f3e163]:
+          - heading "Support & Community" [level=2] [ref=f3e164]
+          - generic [ref=f3e165]:
+            - button "About ValarchiX Origin, mission & first-principles financial companion" [ref=f3e166] [cursor=pointer]:
+              - generic [ref=f3e171]:
+                - generic [ref=f3e172]: About ValarchiX
+                - generic [ref=f3e173]: Origin, mission & first-principles financial companion
+            - link "Financial Disclaimer Educational tool principles & zero financial advisory liability" [ref=f3e176] [cursor=pointer]:
+              - /url: /disclaimer
+              - generic [ref=f3e182]:
+                - generic [ref=f3e183]: Financial Disclaimer
+                - generic [ref=f3e184]: Educational tool principles & zero financial advisory liability
+        - generic [ref=f3e187]: வளர்ச்சி · ValarchiX v2.6.1
+    - contentinfo [ref=f3e188]:
+      - generic [ref=f3e189]:
+        - paragraph [ref=f3e190]: 💡 “We don't tell what to pick, we tell how to pick”
+        - paragraph [ref=f3e191]:
+          - text: ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full
+          - link "Disclaimer & Legal Disclosures" [ref=f3e192] [cursor=pointer]:
+            - /url: /disclaimer
+          - text: before using the platform.
+        - link [ref=f3e194] [cursor=pointer]:
+          - /url: https://sellwithboost.com
+          - img "Listed on Sell With boost" [ref=f3e195]
+        - paragraph [ref=f3e196]: © 2026 ValarchiX. All rights reserved.

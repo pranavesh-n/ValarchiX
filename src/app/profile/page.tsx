@@ -41,6 +41,7 @@ import {
   loadUserGoals
 } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/client";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   createSaltedPinHash,
   getUserPasscodeKey,
@@ -669,8 +670,6 @@ export default function ProfilePage() {
   const userEmail = session?.user
     ? session.user.email
     : "Not signed in · Connect Google to sync";
-  const userAvatar = session?.user?.user_metadata?.avatar_url;
-  const userInitial = userName.charAt(0).toUpperCase() || "V";
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn pb-16 pt-2">
@@ -689,23 +688,14 @@ export default function ProfilePage() {
         
         {/* User Avatar Circle */}
         <div className="relative inline-block mx-auto">
-          {userAvatar ? (
-            <img
-              src={userAvatar}
-              alt={userName}
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-emerald shadow-lg shadow-emerald/20 object-cover"
-            />
-          ) : session?.user ? (
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-emerald/20 border-2 border-emerald flex items-center justify-center text-emerald font-black text-2xl sm:text-3xl shadow-lg shadow-emerald/20">
-              {userInitial}
-            </div>
-          ) : (
-            <img
-              src="/logo.svg"
-              alt="ValarchiX"
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-2 bg-[#030a16] border-2 border-emerald shadow-lg shadow-emerald/20 object-contain"
-            />
-          )}
+          <UserAvatar
+            user={session?.user}
+            name={userName}
+            sizeClassName="w-20 h-20 sm:w-24 sm:h-24"
+            imgClassName="rounded-full border-2 border-emerald shadow-lg shadow-emerald/20 object-cover"
+            fallbackClassName="rounded-full bg-emerald/20 border-2 border-emerald flex items-center justify-center text-emerald font-black text-2xl sm:text-3xl shadow-lg shadow-emerald/20"
+            guestLogoClassName="rounded-full p-2 bg-[#030a16] border-2 border-emerald shadow-lg shadow-emerald/20 object-contain"
+          />
           {session?.user && (
             <div className="absolute -bottom-1 -right-1 bg-emerald text-slate-950 rounded-full p-1 border-2 border-navy-card shadow-sm" title="Verified Member">
               <CheckCircle2 size={15} strokeWidth={3} />
