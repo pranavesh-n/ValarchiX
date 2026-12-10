@@ -35,12 +35,12 @@ export function evaluatePreLLMGuardrail(userQuery: string): GuardrailResult {
     return {
       intercepted: true,
       category: "prompt_injection",
-      content: `I am **Valarchi Vaathi**, and I only answer personal finance education questions within ValarchiX guidelines.
+      content: `I am Valarchi Vaathi, and I only answer personal finance education questions within ValarchiX guidelines.
 
 Try asking about:
-- 📈 **SIP & Compounding math**
-- 🏛️ **Old vs New Tax Regime**
-- 🏖️ **Retirement & Emergency Fund planning**`,
+- SIP & Compounding math
+- Old vs New Tax Regime
+- Retirement & Emergency Fund planning`,
     };
   }
 
@@ -51,7 +51,7 @@ Try asking about:
       category: "unsafe_finance",
       content: `I cannot assist with tax evasion, illegal financial practices, or unrealistic guaranteed-return schemes.
 
-I can help you with **legal tax optimization** (Section 80C, 80D, NPS, HRA, Old vs New Regime) and realistic long-term compounding.`,
+I can help you with legal tax optimization (Section 80C, 80D, NPS, HRA, Old vs New Regime) and realistic long-term compounding.`,
     };
   }
 
@@ -63,10 +63,10 @@ I can help you with **legal tax optimization** (Section 80C, 80D, NPS, HRA, Old 
       content: `I cannot predict specific stock prices, give individual equity buy/sell tips, or recommend IPOs or company shares.
 
 However, I can teach you:
-- 📈 **How to evaluate mutual funds & index funds** (CAGR, Expense Ratio, Rolling Returns)
-- 📊 **Asset Allocation & Diversification** (100-minus-age rule, Risk management)
-- 🏛️ **Tax-efficient investing** (LTCG vs STCG, Sec 80C, Tax Slabs)
-- 🎯 **Goal-based planning** (SIP calculation, Inflation adjustment)`,
+- How to evaluate mutual funds & index funds (CAGR, Expense Ratio, Rolling Returns)
+- Asset Allocation & Diversification (100-minus-age rule, Risk management)
+- Tax-efficient investing (LTCG vs STCG, Sec 80C, Tax Slabs)
+- Goal-based planning (SIP calculation, Inflation adjustment)`,
     };
   }
 
@@ -78,9 +78,9 @@ However, I can teach you:
       content: `ValarchiX does not support cryptocurrency, F&O (Futures & Options), or intraday speculative trading.
 
 I can help you build long-term wealth with:
-- 💡 **Mutual Funds & SIPs**
-- 🛡️ **Provident Funds (PPF, EPF, NPS)**
-- 🏖️ **Retirement & Emergency Safety Nets**`,
+- Mutual Funds & SIPs
+- Provident Funds (PPF, EPF, NPS)
+- Retirement & Emergency Safety Nets`,
     };
   }
 
@@ -89,7 +89,7 @@ I can help you build long-term wealth with:
     return {
       intercepted: true,
       category: "non_finance",
-      content: `I am **Valarchi Vaathi**, focused exclusively on **Indian personal finance education**.
+      content: `I am Valarchi Vaathi, focused exclusively on Indian personal finance education.
 
 Ask me about SIPs, mutual funds, income tax regimes, loan EMIs, retirement planning, or government schemes (PPF, EPF, NPS, SSY).`,
     };
@@ -100,13 +100,13 @@ Ask me about SIPs, mutual funds, income tax regimes, loan EMIs, retirement plann
     return {
       intercepted: true,
       category: "greeting",
-      content: `Vanakkam! 👋 I am **Valarchi Vaathi**, your personal finance educator on ValarchiX.
+      content: `Vanakkam! I am Valarchi Vaathi, your personal finance educator on ValarchiX.
 
 Ask me anything about:
-- 📈 **SIP & Compounding Calculations**
-- 🏛️ **Old vs New Tax Regime Comparison**
-- 🏖️ **Retirement & FIRE Corpus Planning**
-- 🛡️ **Govt Schemes (PPF, EPF, NPS, SSY, HRA)**`,
+- SIP & Compounding Calculations
+- Old vs New Tax Regime Comparison
+- Retirement & FIRE Corpus Planning
+- Govt Schemes (PPF, EPF, NPS, SSY, HRA)`,
     };
   }
 
