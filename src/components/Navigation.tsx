@@ -202,6 +202,19 @@ export default function Navigation() {
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const profileDropdownRef = useRef<HTMLDivElement | null>(null);
 
+  // Ensure every route/tab navigation lands at the top of the page (not at the footer)
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash) return;
+    const scrollTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    scrollTop();
+    const rafId = requestAnimationFrame(scrollTop);
+    return () => cancelAnimationFrame(rafId);
+  }, [pathname]);
+
   // Check PWA Installation Status & Supabase Session
   useEffect(() => {
     const supabase = createClient();

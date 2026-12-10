@@ -96,8 +96,13 @@ export default function VaathiPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [themeMode, setThemeMode] = useState<"light" | "dark">("dark");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     const syncTheme = () => {
@@ -110,7 +115,21 @@ export default function VaathiPage() {
   }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = chatContainerRef.current;
+    if (!container) return;
+
+    if (messages.length === 0) {
+      container.scrollTop = 0;
+      return;
+    }
+
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg?.role === "user" || isStreaming) {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    } else if (lastMessageRef.current) {
+      const top = Math.max(0, lastMessageRef.current.offsetTop - container.offsetTop - 8);
+      container.scrollTo({ top, behavior: "smooth" });
+    }
   }, [messages, isStreaming]);
 
   const clearChat = () => {
@@ -288,7 +307,7 @@ export default function VaathiPage() {
 
       {/* Scrollable Chat / Empty State Area */}
       <ThemeProvider mode={themeMode} lightTheme={vaathiLightTheme} darkTheme={vaathiDarkTheme}>
-      <div className="flex-1 overflow-y-auto px-1 sm:px-2 pb-4 space-y-3">
+      <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-1 sm:px-2 pb-4 space-y-3">
         {messages.length === 0 ? (
           <div className="space-y-3 pt-2">
             <p className="text-xs font-semibold text-muted-grey uppercase tracking-wider">
@@ -308,9 +327,10 @@ export default function VaathiPage() {
             </div>
           </div>
         ) : (
-          messages.map((msg) => (
+          messages.map((msg, idx) => (
             <div
               key={msg.id}
+              ref={idx === messages.length - 1 ? lastMessageRef : undefined}
               className={`flex gap-2.5 animate-fadeIn ${
                 msg.role === "user" ? "justify-end" : "justify-start"
               }`}
@@ -433,8 +453,6 @@ export default function VaathiPage() {
             </div>
           ))
         )}
-
-        <div ref={messagesEndRef} />
       </div>
       </ThemeProvider>
 
