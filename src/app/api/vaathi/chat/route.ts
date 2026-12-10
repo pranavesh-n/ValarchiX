@@ -13,7 +13,7 @@ const chatRequestSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant", "system"]),
-        content: z.string().trim().min(1).max(4000),
+        content: z.string().trim().min(1).max(16000),
       })
     )
     .min(1)

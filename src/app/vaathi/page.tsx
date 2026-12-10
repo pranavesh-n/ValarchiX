@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Renderer, type LibraryActionEvent } from "@openuidev/react-lang";
+import { ThemeProvider, createTheme } from "@openuidev/react-ui";
+import { library } from "@/lib/openui";
 import {
   Send,
   Sparkles,
@@ -10,6 +13,37 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
+
+const vaathiDarkTheme = createTheme({
+  background: "#0b0f19",
+  foreground: "#111827",
+  textNeutralPrimary: "#f8fafc",
+  interactiveAccentDefault: "#10b981",
+  interactiveAccentHover: "#059669",
+  textAccentPrimary: "#ffffff",
+  borderDefault: "#1f2937",
+  radiusM: "12px",
+});
+
+const vaathiLightTheme = createTheme({
+  background: "#f8fafc",
+  foreground: "#ffffff",
+  textNeutralPrimary: "#0f172a",
+  interactiveAccentDefault: "#059669",
+  interactiveAccentHover: "#047857",
+  textAccentPrimary: "#ffffff",
+  borderDefault: "#e2e8f0",
+  radiusM: "12px",
+});
+
+function isOpenUIProgram(text: string): boolean {
+  const trimmed = text.trim();
+  return (
+    /^root\s*=/.test(trimmed) ||
+    /\nroot\s*=/.test(trimmed) ||
+    /```(?:openui|openui-lang)?\s*\n\s*root\s*=/.test(trimmed)
+  );
+}
 
 interface Message {
   id: string;
@@ -61,8 +95,19 @@ export default function VaathiPage() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [themeMode, setThemeMode] = useState<"light" | "dark">("dark");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setThemeMode(document.documentElement.classList.contains("light") ? "light" : "dark");
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -194,6 +239,21 @@ export default function VaathiPage() {
     sendMessage(input);
   };
 
+  const handleOpenUIAction = useCallback(
+    (event: LibraryActionEvent<typeof library>) => {
+      if (event.type === "continue_conversation" && event.humanFriendlyMessage) {
+        sendMessage(event.humanFriendlyMessage);
+      } else if (event.type === "open_url" && event.params?.url) {
+        const url = String(event.params.url);
+        if (url.startsWith("https://") || url.startsWith("/")) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, isLoading]
+  );
+
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col h-[calc(100dvh-10.5rem)] md:h-[calc(100vh-6.5rem)] px-1 sm:px-2">
       {/* Compact Sikkanam-style Header Banner */}
@@ -227,6 +287,7 @@ export default function VaathiPage() {
       </div>
 
       {/* Scrollable Chat / Empty State Area */}
+      <ThemeProvider mode={themeMode} lightTheme={vaathiLightTheme} darkTheme={vaathiDarkTheme}>
       <div className="flex-1 overflow-y-auto px-1 sm:px-2 pb-4 space-y-3">
         {messages.length === 0 ? (
           <div className="space-y-3 pt-2">
@@ -263,7 +324,11 @@ export default function VaathiPage() {
               )}
 
               <div
-                className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                className={`${
+                  msg.role === "assistant" && isOpenUIProgram(msg.content)
+                    ? "w-full max-w-[96%] sm:max-w-[90%]"
+                    : "max-w-[90%] sm:max-w-[82%]"
+                } rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
                   msg.role === "user"
                     ? "bg-emerald-600 text-white font-medium rounded-tr-sm"
                     : "bg-navy-card border border-border-navy text-heading rounded-tl-sm"
@@ -272,10 +337,19 @@ export default function VaathiPage() {
                 {msg.role === "assistant" && msg.content === "" && isStreaming ? (
                   <div className="flex items-center gap-2 text-emerald py-0.5">
                     <Sparkles className="w-4 h-4 animate-pulse" />
-                    <span className="text-xs font-semibold">Calculating &amp; preparing answer...</span>
+                    <span className="text-xs font-semibold">Calculating &amp; preparing dashboard...</span>
                   </div>
                 ) : msg.role === "user" ? (
                   <p className="whitespace-pre-wrap">{msg.content}</p>
+                ) : isOpenUIProgram(msg.content) ? (
+                  <div className="w-full overflow-x-auto">
+                    <Renderer
+                      library={library}
+                      response={msg.content}
+                      isStreaming={isStreaming && msg.id === messages[messages.length - 1]?.id}
+                      onAction={handleOpenUIAction}
+                    />
+                  </div>
                 ) : (
                   <div className="prose dark:prose-invert max-w-none space-y-2.5 text-heading text-sm leading-relaxed">
                     <ReactMarkdown
@@ -362,6 +436,7 @@ export default function VaathiPage() {
 
         <div ref={messagesEndRef} />
       </div>
+      </ThemeProvider>
 
       {/* Sikkanam-style Pill Input Bar */}
       <div className="px-2 pt-2 pb-2 border-t border-border-navy bg-navy-bg/95 backdrop-blur shrink-0">

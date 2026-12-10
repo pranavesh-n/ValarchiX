@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@openuidev/react-ui/layered/styles/index.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

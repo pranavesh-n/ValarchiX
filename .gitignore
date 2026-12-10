@@ -17,10 +17,10 @@
 # next.js
 /.next/
 /out/
-/AGENTS.md
+
 # production
 /build
-graphify-out
+
 # misc
 .DS_Store
 *.pem
@@ -42,5 +42,14 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# caches
+# caches & local agent/tool artifacts
 schemes-cache.json
+agensi-skill/
+.agents/
+skills-lock.json
+/AGENTS.md
+graphify-out/
+.archify/
+strix_runs/
+.playwright-mcp/
+scratch/
