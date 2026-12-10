@@ -42,7 +42,10 @@ export function formatOptimizedMemory(
     if (msg.role === "user") {
       formatted.push(new HumanMessage(msg.content));
     } else if (msg.role === "assistant") {
-      formatted.push(new AIMessage(msg.content));
+      const content = /^\s*root\s*=/.test(msg.content) || /\nroot\s*=/.test(msg.content)
+        ? "[Rendered OpenUI financial dashboard]"
+        : msg.content;
+      formatted.push(new AIMessage(content));
     }
   }
 

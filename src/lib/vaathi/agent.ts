@@ -51,6 +51,7 @@ export function createVaathiAgent(overrideModel?: string) {
       apiKey: googleApiKey,
       temperature: 0.7,
       maxOutputTokens: 4096,
+      maxRetries: 0,
     });
     return createReactAgent({ llm: geminiLlm, tools: vaathiTools });
   }
@@ -65,11 +66,12 @@ export function createVaathiAgent(overrideModel?: string) {
     apiKey: groqApiKey,
     temperature: 0.5,
     maxTokens: 4096,
+    maxRetries: 0,
   });
   return createReactAgent({ llm: groqLlm, tools: vaathiTools });
 }
 
-const LLM_TIMEOUT_MS = 30_000;
+const LLM_TIMEOUT_MS = 12_000;
 
 async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -90,12 +92,48 @@ async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): P
  * Tier 1: Groq models (Primary sub-second inference)
  * Tier 2: Google Gemini (Failover secondary tier)
  */
+function selectRelevantTools(query: string) {
+  const q = query.toLowerCase();
+  const hasNumbers = /\d/.test(q);
+  const keywordMap: Array<[RegExp, string[]]> = [
+    [/\bsip\b|systematic/i, ["sipCalculator", "goalPlanner"]],
+    [/\blumpsum|one[- ]?time/i, ["lumpsumCalculator", "compoundInterestCalc"]],
+    [/\bcompound|rule of 72|doubl/i, ["compoundInterestCalc"]],
+    [/\bfd\b|fixed deposit|mutual fund|\bmf\b/i, ["fdVsMfCompare", "sipCalculator"]],
+    [/\bgoal|house|car|wedding|education|lakhs?|crores?/i, ["goalPlanner", "sipCalculator"]],
+    [/\bretire|fire\b|pension|corpus/i, ["retirementCalc", "swpCalc", "npsCalc"]],
+    [/\btax|regime|80c|slab|hra/i, ["taxCompare", "hraExemptionCalc"]],
+    [/\bppf|epf|nps|ssy|sukanya|apy|atal|pomis|\brd\b|recurring/i, ["ppfCalc", "epfCalc", "npsCalc", "ssyCalc", "apyCalc", "pomisCalc", "rdCalc"]],
+    [/\bemi|loan|mortgage|home loan/i, ["emiCalc", "rentVsBuyCalc"]],
+    [/\bemergency|safety|buffer/i, ["emergencyFundCalc"]],
+    [/\bdelay|latte|coffee|habit/i, ["costOfDelayCalc", "latteFactorCalc"]],
+    [/\brent\b|\bbuy\b|property/i, ["rentVsBuyCalc"]],
+    [/\bnet worth|hlv|term|insurance|gratuity|credit card|debt/i, ["netWorthCalc", "hlvCalc", "gratuityCalc", "creditCardPayoffCalc"]],
+  ];
+
+  const matched = new Set<string>();
+  for (const [regex, names] of keywordMap) {
+    if (regex.test(q)) names.forEach((n) => matched.add(n));
+  }
+
+  if (matched.size > 0) {
+    return vaathiTools.filter((t) => matched.has(t.name));
+  }
+  if (!hasNumbers) {
+    return [];
+  }
+  const core = new Set(["sipCalculator", "lumpsumCalculator", "goalPlanner", "retirementCalc", "taxCompare", "fdVsMfCompare", "emiCalc"]);
+  return vaathiTools.filter((t) => core.has(t.name));
+}
+
 export async function executeSinglePassVaathi(
   messages: Array<{ role: string; content: string }>,
   overrideModel?: string
 ) {
   const groqApiKey = process.env.GROQ_API_KEY;
   const googleApiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
+  const latestQuery = messages[messages.length - 1]?.content || "";
+  const activeTools = selectRelevantTools(latestQuery);
 
   let llm: any;
 
@@ -106,20 +144,24 @@ export async function executeSinglePassVaathi(
     const modelName = isGeminiModel(overrideModel)
       ? overrideModel!
       : (process.env.GEMINI_MODEL || "gemini-flash-latest");
-    llm = new ChatGoogleGenerativeAI({
+    const baseGemini = new ChatGoogleGenerativeAI({
       model: modelName,
       apiKey: googleApiKey,
       temperature: 0.7,
       maxOutputTokens: 4096,
-    }).bindTools(vaathiTools);
+      maxRetries: 0,
+    });
+    llm = activeTools.length > 0 ? baseGemini.bindTools(activeTools) : baseGemini;
   } else if (groqApiKey) {
     const groqModel = resolveGroqModel(overrideModel);
-    llm = new ChatGroq({
+    const baseGroq = new ChatGroq({
       model: groqModel,
       apiKey: groqApiKey,
       temperature: 0.5,
       maxTokens: 4096,
-    }).bindTools(vaathiTools);
+      maxRetries: 0,
+    });
+    llm = activeTools.length > 0 ? baseGroq.bindTools(activeTools) : baseGroq;
   } else {
     throw new Error("No AI API key found. Please configure GROQ_API_KEY or GOOGLE_API_KEY.");
   }
