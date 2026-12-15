@@ -221,26 +221,35 @@ function formatGoalDashboard(data: any): string {
 function formatRetirementDashboard(data: any): string {
   const retireAge = Number(data.retireAge || 60);
   const currentAge = Number(data.currentAge || 30);
-  const yearsToRetire = Math.max(1, retireAge - currentAge);
+  const yearsToRetire = Math.max(1, Number(data.yearsToRetire ?? (retireAge - currentAge)));
   const monthlyExpense = Number(data.currentMonthlyExpense || data.monthlyExpense || 50000);
+  const existingCorpus = Number(data.existingCorpus || 0);
+  const existingCorpusFV = Number(data.existingCorpusFV || 0);
   const corpus = Number(data.corpusNeeded ?? data.requiredCorpus ?? 0);
   const monthlySip = Number(data.requiredMonthlySIP ?? data.requiredMonthlySip ?? 0);
   const totalInvested = monthlySip * yearsToRetire * 12;
-  const compoundingGain = Math.max(0, corpus - totalInvested);
+  const compoundingGain = Math.max(0, corpus - totalInvested - existingCorpus);
+
+  const tableRows: Array<[string, string]> = [
+    ["Horizon / Target Age", `${yearsToRetire} Years (Age ${retireAge})`],
+    ["Current Monthly Expense", `${inr(monthlyExpense)}/month`],
+  ];
+  if (existingCorpus > 0) {
+    tableRows.push(["Existing Portfolio", `${inr(existingCorpus)} (grows to ${inr(existingCorpusFV)})`]);
+  }
+  tableRows.push(
+    ["Required Retirement Corpus", inr(corpus)],
+    ["Recommended Monthly SIP", `${inr(monthlySip)}/month`],
+    ["Estimated Total SIP Invested", inr(totalInvested)]
+  );
 
   return [
     `root = Stack([mainCard])`,
     `mainCard = Card([header, tags, pieChart, summaryTable, note])`,
-    `header = CardHeader("Retirement & FIRE Corpus Plan", "Retire at age ${retireAge} (${yearsToRetire} years to build)")`,
+    `header = CardHeader("Retirement & FIRE Corpus Plan", "${yearsToRetire} years to build (Target age ${retireAge})")`,
     `tags = TagBlock(["Target Corpus: ${inr(corpus)}", "Monthly SIP: ${inr(monthlySip)}/mo", "Current Expense: ${inr(monthlyExpense)}/mo"])`,
     `pieChart = PieChart(["Total SIP Invested", "Compounding Growth"], ${numList([totalInvested, compoundingGain])}, "donut")`,
-    ...buildKeyValueTable([
-      ["Target Retirement Age", `${retireAge} Years`],
-      ["Current Monthly Expense", `${inr(monthlyExpense)}/month`],
-      ["Required Retirement Corpus", inr(corpus)],
-      ["Recommended Monthly SIP", `${inr(monthlySip)}/month`],
-      ["Estimated Total SIP Invested", inr(totalInvested)],
-    ]),
+    ...buildKeyValueTable(tableRows),
     `summaryTable = kvTable`,
     `note = Callout("success", "Inflation-Protected Retirement", "Your required corpus of ${inr(corpus)} accounts for rising living expenses up to retirement and post-retirement withdrawals.")`,
   ].join("\n");

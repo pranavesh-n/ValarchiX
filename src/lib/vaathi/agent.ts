@@ -17,9 +17,6 @@ export const DEPRECATED_GROQ_MODELS: Record<string, string> = {
   "llama-3.2-3b-preview": "qwen/qwen3.8-27b",
   "llama-3.2-11b-vision-preview": "qwen/qwen3.8-27b",
   "llama-3.2-90b-vision-preview": "qwen/qwen3.8-27b",
-  "openai/gpt-oss-20b": "qwen/qwen3.8-27b",
-  "openai/gpt-oss-120b": "qwen/qwen3.8-27b",
-  "openai/gpt-oss-safeguard-20b": "qwen/qwen3.8-27b",
 };
 
 export const DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b";
@@ -71,7 +68,7 @@ export function createVaathiAgent(overrideModel?: string) {
   return createReactAgent({ llm: groqLlm, tools: vaathiTools });
 }
 
-const LLM_TIMEOUT_MS = 12_000;
+const LLM_TIMEOUT_MS = 25_000;
 
 async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

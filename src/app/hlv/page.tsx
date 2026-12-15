@@ -296,7 +296,7 @@ export default function HLVCalculator() {
             </h3>
             <div className="grid md:grid-cols-2 gap-4 text-xs text-muted-grey">
               <ul className="space-y-1.5 list-disc pl-4">
-                <li><strong className="text-white">Under-insuring:</strong> "₹10L is enough" — it covers barely 1 year of a family&apos;s expenses.</li>
+                <li><strong className="text-white">Under-insuring:</strong> &quot;₹10L is enough&quot; — it covers barely 1 year of a family&apos;s expenses.</li>
                 <li><strong className="text-white">No term plan:</strong> Endowment + ULIPs give inadequate cover at high cost. Pure term is the only real protection.</li>
               </ul>
               <ul className="space-y-1.5 list-disc pl-4">

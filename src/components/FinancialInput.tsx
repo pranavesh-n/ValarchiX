@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 interface FinancialInputProps {
   value: number;
@@ -31,20 +31,13 @@ export default function FinancialInput({
   allowZeroBlank = true,
 }: FinancialInputProps) {
   const [isFocused, setIsFocused] = useState(false);
-  const [localText, setLocalText] = useState<string>(
-    value > 0 ? new Intl.NumberFormat("en-IN").format(value) : ""
-  );
+  const [localText, setLocalText] = useState<string>("");
 
-  // Sync external value changes when not actively typing/focused
-  useEffect(() => {
-    if (!isFocused) {
-      if (value > 0) {
-        setLocalText(new Intl.NumberFormat("en-IN").format(value));
-      } else {
-        setLocalText("");
-      }
-    }
-  }, [value, isFocused]);
+  const displayValue = isFocused
+    ? localText
+    : value > 0
+    ? new Intl.NumberFormat("en-IN").format(value)
+    : "";
 
   const handleFocus = () => {
     setIsFocused(true);
@@ -137,7 +130,7 @@ export default function FinancialInput({
       <input
         type="text"
         inputMode="decimal"
-        value={localText}
+        value={displayValue}
         placeholder={placeholder}
         onChange={handleChange}
         onFocus={handleFocus}

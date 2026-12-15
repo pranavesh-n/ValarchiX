@@ -363,7 +363,7 @@ export default function IncomeTaxCalculator() {
               </div>
             </div>
             <div className="p-3 bg-emerald/5 border border-emerald/20 text-emerald text-[11px] rounded-lg">
-              💡 **Rebate Rule:** Income tax is completely **waived (zero)** under Section 87A if taxable income does not exceed **₹12 Lakhs** in the New Regime.
+              💡 <strong>Rebate Rule:</strong> Income tax is completely <strong>waived (zero)</strong> under Section 87A if taxable income does not exceed <strong>₹12 Lakhs</strong> in the New Regime.
             </div>
           </div>
         </div>

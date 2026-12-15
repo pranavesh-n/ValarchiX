@@ -205,7 +205,7 @@ export default function CostOfDelayCalculator() {
           </div>
 
           <div className="p-5 rounded-2xl border border-border-navy bg-navy-card/45 space-y-2">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2"><AlertTriangle size={15} className="text-amber-400" /> Why "I&apos;ll Start Next Year" is so Costly</h3>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2"><AlertTriangle size={15} className="text-amber-400" /> Why &quot;I&apos;ll Start Next Year&quot; is so Costly</h3>
             <p className="text-xs text-muted-grey leading-relaxed">
               The compounding curve is <strong className="text-white">non-linear</strong>. The majority of wealth is created in the <strong className="text-white">final years</strong> of a long investment horizon. Delaying by 3–5 years doesn&apos;t reduce your corpus by 10–15% — it can cut it by <strong className="text-white">30–50%</strong> because you lose the most powerful compounding years at the end.
             </p>

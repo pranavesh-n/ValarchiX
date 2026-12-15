@@ -4,6 +4,7 @@ import "./globals.css";
 import Navigation from "@/components/Navigation";
 import InstallPwaModal from "@/components/InstallPwaModal";
 import AppLockGate from "@/components/AppLockGate";
+import { SellWithBoostBadge } from "@/components/SellWithBoostBadge";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -82,32 +83,7 @@ export default function RootLayout({
                 <p className="leading-relaxed max-w-4xl mx-auto">
                   ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full <a href="/disclaimer" className="text-emerald hover:underline font-semibold">Disclaimer &amp; Legal Disclosures</a> before using the platform.
                 </p>
-                <div className="pt-2 flex items-center justify-center gap-3">
-                  <a
-                    href="https://sellwithboost.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dark:hidden inline-block transition-opacity hover:opacity-85"
-                  >
-                    <img
-                      src="https://sellwithboost.com/badge/listing.svg"
-                      alt="Listed on Sell With boost"
-                      style={{ height: "40px", width: "auto" }}
-                    />
-                  </a>
-                  <a
-                    href="https://sellwithboost.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hidden dark:inline-block transition-opacity hover:opacity-85"
-                  >
-                    <img
-                      src="https://sellwithboost.com/badge/listing-dark.svg"
-                      alt="Listed on Sell With boost"
-                      style={{ height: "40px", width: "auto" }}
-                    />
-                  </a>
-                </div>
+                <SellWithBoostBadge className="pt-2 justify-center" />
                 <p>© {new Date().getFullYear()} ValarchiX. All rights reserved.</p>
               </div>
             </footer>

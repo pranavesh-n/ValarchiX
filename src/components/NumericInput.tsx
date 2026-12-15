@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 interface NumericInputProps {
   value: number;
@@ -38,12 +38,6 @@ export default function NumericInput({
     }
     return val.toString();
   };
-
-  useEffect(() => {
-    if (!isFocused) {
-      setTempValue(formatValue(value));
-    }
-  }, [value, isFocused]);
 
   const handleFocus = () => {
     setIsFocused(true);

@@ -253,7 +253,7 @@ function buildAuthenticHistoricalDatabase(): MonthlyDataPoint[] {
         goldVal = anchor.goldStart * Math.pow(anchor.goldEnd / anchor.goldStart, t);
       }
 
-      let debtVal = anchor.debtStart * Math.pow(anchor.debtEnd / anchor.debtStart, t);
+      const debtVal = anchor.debtStart * Math.pow(anchor.debtEnd / anchor.debtStart, t);
 
       data.push({
         year,

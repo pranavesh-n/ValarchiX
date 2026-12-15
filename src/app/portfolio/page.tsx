@@ -67,23 +67,6 @@ export default function PortfolioAnalyzer() {
   const [selectedScheme, setSelectedScheme] = useState<SchemeItem | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-    // Fetch full AMFI scheme database on mount
-    fetchSchemeDatabase();
-  }, []);
-
-  // Close search dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setShowSearchDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   const fetchSchemeDatabase = async () => {
     setSchemesLoading(true);
     try {
@@ -98,6 +81,22 @@ export default function PortfolioAnalyzer() {
       setSchemesLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Fetch full AMFI scheme database on mount
+    fetchSchemeDatabase();
+  }, []);
+
+  // Close search dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowSearchDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleSearchChange = useCallback((query: string) => {
     setSearchQuery(query);
@@ -365,8 +364,6 @@ export default function PortfolioAnalyzer() {
   };
 
   const calculations = useMemo(() => {
-    let totalInvestedValue = 0;
-    let totalCurrentValue = 0;
     let weightedExpense = 0;
 
     const itemsWithValuations = portfolio.map((item) => {
@@ -374,9 +371,6 @@ export default function PortfolioAnalyzer() {
       const current = item.currentValue !== undefined ? item.currentValue : (item.units * item.currentNav);
       const pnl = current - invested;
       const pnlPct = invested > 0 ? (pnl / invested) * 100 : 0;
-
-      totalInvestedValue += invested;
-      totalCurrentValue += current;
 
       return {
         ...item,
@@ -386,6 +380,9 @@ export default function PortfolioAnalyzer() {
         pnlPercent: pnlPct
       };
     });
+
+    const totalInvestedValue = itemsWithValuations.reduce((acc, item) => acc + item.investedValue, 0);
+    const totalCurrentValue = itemsWithValuations.reduce((acc, item) => acc + item.currentValue, 0);
 
     const assetAllocMap: Record<string, number> = {};
     const sectorAllocMap: Record<string, number> = {};

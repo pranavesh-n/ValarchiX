@@ -156,7 +156,7 @@ export default function GoalXPage() {
       : (CATEGORY_INFLATION_DEFAULTS[newGoalCategory] || 6.0);
 
     const newGoal: GoalItem = {
-      id: `goal_${Date.now()}`,
+      id: `goal_${crypto.randomUUID().slice(0, 8)}`,
       name: newGoalName.trim(),
       category: newGoalCategory,
       targetAmountToday: newGoalCostToday,
@@ -276,7 +276,7 @@ export default function GoalXPage() {
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-heading mb-2">Build Your Goals from Scratch</h2>
           <p className="text-xs sm:text-sm text-muted-grey max-w-md mx-auto mb-8 leading-relaxed">
-            Every investor's journey is unique. Add your personal financial milestones and GoalX will calculate inflation drag, required SIPs, and dynamic step-up roadmaps.
+            Every investor&apos;s journey is unique. Add your personal financial milestones and GoalX will calculate inflation drag, required SIPs, and dynamic step-up roadmaps.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 mb-8">
             <button
@@ -412,7 +412,7 @@ export default function GoalXPage() {
                   onChange={(v) => handleUpdateActiveGoal({ ...activeGoal, targetAmountToday: v })}
                 />
                 <span className="text-[11px] text-muted-grey mt-1 block">
-                  Enter today's purchase price in current rupee value.
+                  Enter today&apos;s purchase price in current rupee value.
                 </span>
               </div>
 
@@ -634,7 +634,7 @@ export default function GoalXPage() {
               {/* The 3 Big Math Metric Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="card-tile-neutral p-4 rounded-2xl border">
-                  <span className="text-[10px] font-bold text-muted-grey uppercase block">Cost in Today's Terms</span>
+                  <span className="text-[10px] font-bold text-muted-grey uppercase block">Cost in Today&apos;s Terms</span>
                   <div className="text-xl font-black text-heading mt-1">{fmtL(activeCalc.todaysCost)}</div>
                   <span className="text-[10px] text-muted-grey">Base purchase price</span>
                 </div>
@@ -859,7 +859,7 @@ export default function GoalXPage() {
 
                     <div className="grid grid-cols-2 gap-2 text-xs card-tile-neutral p-3 rounded-xl border">
                       <div>
-                        <span className="text-muted-grey text-[10px] uppercase block">Today's Cost</span>
+                        <span className="text-muted-grey text-[10px] uppercase block">Today&apos;s Cost</span>
                         <span className="font-bold text-heading">{fmtL(g.targetAmountToday)}</span>
                       </div>
                       <div>
@@ -904,7 +904,7 @@ export default function GoalXPage() {
               <span className="text-xs font-bold text-emerald uppercase tracking-wider">New Ambition</span>
               <h3 className="text-xl font-black text-heading mt-0.5">Add Life Goal to Navigation</h3>
               <p className="text-xs text-muted-grey mt-0.5">
-                Provide today's purchase price and planned tenure. The engine will calculate the rest.
+                Provide today&apos;s purchase price and planned tenure. The engine will calculate the rest.
               </p>
             </div>
 

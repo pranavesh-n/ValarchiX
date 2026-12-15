@@ -244,10 +244,26 @@ export const goalPlanner = tool(
  * Retirement Calculator Tool
  */
 export const retirementCalc = tool(
-  async ({ currentAge, retireAge, monthlyExpense, inflationRate, expectedReturn, withdrawalRate }) => {
-    const yearsToRetire = Math.max(0, retireAge - currentAge);
+  async ({
+    currentAge = 30,
+    retireAge = 60,
+    yearsToRetire: inputYears,
+    monthlyExpense,
+    inflationRate = 6,
+    expectedReturn = 12,
+    withdrawalRate,
+    existingCorpus = 0,
+  }) => {
+    const yearsToRetire =
+      typeof inputYears === "number" && inputYears > 0
+        ? inputYears
+        : Math.max(0, retireAge - currentAge);
+    const effectiveRetireAge =
+      typeof inputYears === "number" && inputYears > 0
+        ? currentAge + inputYears
+        : retireAge;
     const lifeExpectancy = 85;
-    const retirementYears = Math.max(0, lifeExpectancy - retireAge);
+    const retirementYears = Math.max(10, lifeExpectancy - effectiveRetireAge);
 
     const futureMonthlyExpense = monthlyExpense * Math.pow(1 + inflationRate / 100, yearsToRetire);
     const futureAnnualExpense = futureMonthlyExpense * 12;
@@ -255,18 +271,24 @@ export const retirementCalc = tool(
     const safeWithdrawalRate = withdrawalRate && withdrawalRate > 0 ? withdrawalRate : 4;
     const corpusNeeded = futureAnnualExpense / (safeWithdrawalRate / 100);
 
+    const safeExisting = Math.max(0, existingCorpus || 0);
+    const existingCorpusFV = safeExisting * Math.pow(1 + expectedReturn / 100, yearsToRetire);
+    const netCorpusNeeded = Math.max(0, corpusNeeded - existingCorpusFV);
+
     const monthlyRate = expectedReturn / 100 / 12;
     const months = yearsToRetire * 12;
-    const monthlySIP = calcSipRequired(corpusNeeded, monthlyRate, months);
+    const monthlySIP = calcSipRequired(netCorpusNeeded, monthlyRate, months);
 
     return JSON.stringify({
       currentAge,
-      retireAge,
+      retireAge: effectiveRetireAge,
       yearsToRetire,
       retirementYears,
       currentMonthlyExpense: monthlyExpense,
       futureMonthlyExpense: Math.round(futureMonthlyExpense),
       futureAnnualExpense: Math.round(futureAnnualExpense),
+      existingCorpus: Math.round(safeExisting),
+      existingCorpusFV: Math.round(existingCorpusFV),
       corpusNeeded: Math.round(corpusNeeded),
       safeWithdrawalRate,
       requiredMonthlySIP: Math.round(monthlySIP),
@@ -275,14 +297,16 @@ export const retirementCalc = tool(
   },
   {
     name: "retirementCalc",
-    description: "Calculate retirement corpus needed and monthly SIP required based on current expenses, inflation, and safe withdrawal rate.",
+    description: "Calculate retirement corpus needed and monthly SIP required based on current expenses, inflation, existing portfolio, and safe withdrawal rate.",
     schema: z.object({
-      currentAge: z.number().describe("Current age"),
-      retireAge: z.number().describe("Desired retirement age"),
+      currentAge: z.number().optional().describe("Current age (optional if yearsToRetire is provided)"),
+      retireAge: z.number().optional().describe("Desired retirement age (optional if yearsToRetire is provided)"),
+      yearsToRetire: z.number().optional().describe("Years remaining until retirement (use when user gives a horizon like 'in 15 years' without stating age)"),
       monthlyExpense: z.number().describe("Current monthly expense in Rupees"),
-      inflationRate: z.number().describe("Expected inflation rate (e.g., 6)"),
-      expectedReturn: z.number().describe("Expected annual return on investments"),
-      withdrawalRate: z.number().optional().describe("Safe withdrawal rate (default 4%)")
+      inflationRate: z.number().optional().describe("Expected inflation rate (default 6)"),
+      expectedReturn: z.number().optional().describe("Expected annual return on investments (default 12)"),
+      withdrawalRate: z.number().optional().describe("Safe withdrawal rate (default 4%)"),
+      existingCorpus: z.number().optional().describe("Existing retirement/investment portfolio in Rupees (optional, default 0)")
     })
   }
 );

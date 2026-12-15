@@ -34,7 +34,7 @@ export default function LatteFactorCalculator() {
     const r = returnRate / 100 / 12;
     const infRate = inflation / 100;
 
-    let chartData = [];
+    const chartData = [];
     let runningInvested = 0;
     let runningSpent = 0;
 

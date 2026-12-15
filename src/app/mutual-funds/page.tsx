@@ -245,32 +245,6 @@ export default function MutualFundAnalyzer() {
       .catch((err) => console.error("Error loading rates", err));
   }, []);
 
-  // Search Debounce Trigger
-  useEffect(() => {
-    if (searchQuery.trim().length < 3) {
-      setSearchResults([]);
-      return;
-    }
-    const delayDebounce = setTimeout(() => {
-      searchMutualFunds(searchQuery);
-    }, 450);
-    return () => clearTimeout(delayDebounce);
-  }, [searchQuery]);
-
-  // Load Initial Default Fund
-  useEffect(() => {
-    loadFundData(mainCode, "main");
-  }, [mainCode]);
-
-  // Load Compare Fund if set
-  useEffect(() => {
-    if (compareCode) {
-      loadFundData(compareCode, "compare");
-    } else {
-      setCompareFund(null);
-    }
-  }, [compareCode]);
-
   const searchMutualFunds = async (query: string) => {
     setIsSearching(true);
     try {
@@ -339,6 +313,32 @@ export default function MutualFundAnalyzer() {
       else setLoadingCompare(false);
     }
   };
+
+  // Search Debounce Trigger
+  useEffect(() => {
+    if (searchQuery.trim().length < 3) {
+      setSearchResults([]);
+      return;
+    }
+    const delayDebounce = setTimeout(() => {
+      searchMutualFunds(searchQuery);
+    }, 450);
+    return () => clearTimeout(delayDebounce);
+  }, [searchQuery]);
+
+  // Load Initial Default Fund
+  useEffect(() => {
+    loadFundData(mainCode, "main");
+  }, [mainCode]);
+
+  // Load Compare Fund if set
+  useEffect(() => {
+    if (compareCode) {
+      loadFundData(compareCode, "compare");
+    } else {
+      setCompareFund(null);
+    }
+  }, [compareCode]);
 
   const sortedAndFilteredScreenerFunds = useMemo(() => {
     return screenerFunds

@@ -524,7 +524,7 @@ export default function LoanEmiCalculator() {
                 The Inflation Discount: Nominal vs. Real Repayment
               </h4>
               <p className="text-xs text-muted-grey leading-relaxed">
-                Because of inflation, a fixed EMI payment shrinks in real purchasing power over time. While you pay a total of <strong className="text-white">{formatCurrency(calculations.nominalStandardPaidTotal)}</strong> in nominal cash to the bank, the real economic burden in today's purchasing power is only <strong className="text-emerald">{formatCurrency(calculations.realStandardPaidTotal)}</strong>.
+                Because of inflation, a fixed EMI payment shrinks in real purchasing power over time. While you pay a total of <strong className="text-white">{formatCurrency(calculations.nominalStandardPaidTotal)}</strong> in nominal cash to the bank, the real economic burden in today&apos;s purchasing power is only <strong className="text-emerald">{formatCurrency(calculations.realStandardPaidTotal)}</strong>.
               </p>
               <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border-navy/40 text-xs">
                 <div>
@@ -539,7 +539,7 @@ export default function LoanEmiCalculator() {
                 </div>
               </div>
               <p className="text-[10px] text-muted-grey italic mt-1">
-                💡 Lesson: Inflation works in favor of the borrower! A ₹{calculations.standardEmi.toLocaleString("en-IN")} EMI paid {years} years from now feels like only ₹{Math.round(calculations.standardEmi / Math.pow(1 + inflation/100, years)).toLocaleString("en-IN")} in today's purchasing power.
+                💡 Lesson: Inflation works in favor of the borrower! A ₹{calculations.standardEmi.toLocaleString("en-IN")} EMI paid {years} years from now feels like only ₹{Math.round(calculations.standardEmi / Math.pow(1 + inflation/100, years)).toLocaleString("en-IN")} in today&apos;s purchasing power.
               </p>
             </div>
           )}

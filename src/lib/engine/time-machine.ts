@@ -108,7 +108,7 @@ export function parseNaturalLanguageScenario(text: string): TimeMachineUniverse[
   // SIP increase
   const sipMatch = lower.match(/(?:invest|add|increase|sip)\s+(?:another|by)?\s*₹?\s*(\d+k?|\d+l?|\d+)/i);
   if (sipMatch) {
-    let numStr = sipMatch[1].toLowerCase();
+    const numStr = sipMatch[1].toLowerCase();
     let num = parseFloat(numStr);
     if (numStr.endsWith("k")) num *= 1000;
     if (numStr.endsWith("l")) num *= 100000;

@@ -30,12 +30,17 @@ function isTransientOrUnavailable(err: unknown): boolean {
     return true;
   }
   const msg = `${anyErr?.message || ""} ${anyErr?.code || ""} ${String(err)}`.toLowerCase();
+  if (status === 400 && (msg.includes("tool_use_failed") || msg.includes("tool call validation failed"))) {
+    return true;
+  }
   return (
     msg.includes("429") ||
     msg.includes("500") ||
     msg.includes("502") ||
     msg.includes("503") ||
     msg.includes("504") ||
+    msg.includes("tool_use_failed") ||
+    msg.includes("tool call validation failed") ||
     msg.includes("rate limit") ||
     msg.includes("quota exceeded") ||
     msg.includes("model_not_found") ||
@@ -98,11 +103,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // PIPELINE STEP 3: Multi-Tier Failover (1st: Groq Qwen, 2nd: Google Gemini)
-    const candidateModels = [
-      resolveGroqModel(process.env.GROQ_MODEL),
-      process.env.GEMINI_MODEL || "gemini-flash-latest",
-    ];
+    // PIPELINE STEP 3: Multi-Tier Failover (1st: Fast Gemini Flash Lite, 2nd: Groq, 3rd: Gemini Flash)
+    const hasGoogleKey = !!(process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY);
+    const hasGroqKey = !!process.env.GROQ_API_KEY;
+    const candidateModels = Array.from(
+      new Set([
+        ...(hasGoogleKey ? [process.env.GEMINI_MODEL || "gemini-flash-lite-latest"] : []),
+        ...(hasGroqKey ? [resolveGroqModel(process.env.GROQ_MODEL)] : []),
+        ...(hasGoogleKey ? ["gemini-flash-latest"] : []),
+      ])
+    );
 
     let result: { content: string; toolsUsed: string[] } | null = null;
 

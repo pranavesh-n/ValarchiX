@@ -411,6 +411,14 @@ export default function ProfilePage() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const showToast = (msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMessage(msg);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 3500);
+  };
+
   useEffect(() => {
     const supabase = createClient();
 
@@ -598,14 +606,6 @@ export default function ProfilePage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [passcodeModalOpen, currentPin]);
-
-  const showToast = (msg: string) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastMessage(msg);
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 3500);
-  };
 
   const requireAuthForAction = (featureName: string, actionCallback: () => void) => {
     if (!session?.user) {

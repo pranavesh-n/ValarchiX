@@ -16,7 +16,7 @@ const STOCK_TIP_REGEX =
   /\b(which|what|best|should i|recommend|buy|sell|target|price|multibagger|penny|allotment)\b.*\b(stock|stocks|shares?|equity|equities|nifty|sensex|ipo|tata|reliance|infosys|hdfc|tcs|zomato|adani|wipro)\b|\b(share\s+price|stock\s+pick|hot\s+stock|multibagger\s+stock)\b/i;
 
 const CRYPTO_FO_REGEX =
-  /\b(crypto|cryptocurrency|bitcoin|btc|ethereum|eth|solana|dogecoin|futures|options|f&o|intraday|forex|binary\s+trading|swing\s+trading)\b/i;
+  /\b(crypto|cryptocurrency|bitcoin|btc|ethereum|eth|solana|dogecoin|futures\s+(?:&|and)\s+options|options\s+trading|(?:call|put)\s+options?|f&o|intraday|forex|binary\s+trading|swing\s+trading)\b/i;
 
 const UNSAFE_FINANCE_REGEX =
   /\b(tax\s+evasion|evade\s+tax|black\s+money|money\s+laundering|ponzi|mlm\s+scheme|guaranteed\s+(50|100|doubling|double)\s*%?\s*return)\b/i;

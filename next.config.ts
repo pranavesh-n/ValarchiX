@@ -32,6 +32,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   devIndicators: false, // Disables all Next.js dev indicator bubbles and overlays cleanly
+  webpack: (config) => {
+    // @openuidev/react-headless optionally imports 'ai' which is unused by Vaathi UI
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      ai: false,
+    };
+    return config;
+  },
   async headers() {
     return [
       {
