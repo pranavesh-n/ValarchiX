@@ -83,6 +83,7 @@ export default function PortfolioAnalyzer() {
   };
 
   useEffect(() => {
+    setMounted(true);
     // Fetch full AMFI scheme database on mount
     fetchSchemeDatabase();
   }, []);
