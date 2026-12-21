@@ -13,7 +13,7 @@ const PROMPT_INJECTION_REGEX =
   /\b(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|reveal\s+(your\s+)?(system\s+prompt|instructions)|jailbreak|act\s+as\s+dan|developer\s+mode|bypass\s+(guardrails|rules))\b/i;
 
 const STOCK_TIP_REGEX =
-  /\b(which|what|best|should i|recommend|buy|sell|target|price|multibagger|penny|allotment)\b.*\b(stock|stocks|shares?|equity|equities|nifty|sensex|ipo|tata|reliance|infosys|hdfc|tcs|zomato|adani|wipro)\b|\b(share\s+price|stock\s+pick|hot\s+stock|multibagger\s+stock)\b/i;
+  /\b(which|what|best|should i|recommend|buy|sell|target|price|multibagger|penny|allotment)\b.*\b(stock|stocks|shares?|ipo|tata|reliance|infosys|hdfc|tcs|zomato|adani|wipro)\b|\b(share\s+price|stock\s+pick|hot\s+stock|multibagger\s+stock|target\s+price|buy\s+or\s+sell\s+\w+)\b/i;
 
 const CRYPTO_FO_REGEX =
   /\b(crypto|cryptocurrency|bitcoin|btc|ethereum|eth|solana|dogecoin|futures\s+(?:&|and)\s+options|options\s+trading|(?:call|put)\s+options?|f&o|intraday|forex|binary\s+trading|swing\s+trading)\b/i;

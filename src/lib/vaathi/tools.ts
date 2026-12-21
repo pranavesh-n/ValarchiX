@@ -209,11 +209,12 @@ export const fdVsMfCompare = tool(
  * Calculate monthly SIP needed to reach a financial goal
  */
 export const goalPlanner = tool(
-  async ({ goalAmount, years, expectedReturn, inflationRate }) => {
+  async ({ goalAmount, years, expectedReturn = 12, inflationRate = 6 }) => {
     const safeYears = Math.max(0, years);
     const inflatedGoal = goalAmount * Math.pow(1 + inflationRate / 100, safeYears);
     const monthlyRate = expectedReturn / 100 / 12;
     const months = safeYears * 12;
+    const nominalSIP = calcSipRequired(goalAmount, monthlyRate, months);
     const monthlySIP = calcSipRequired(inflatedGoal, monthlyRate, months);
     const totalInvested = Math.round(monthlySIP) * months;
 
@@ -223,6 +224,7 @@ export const goalPlanner = tool(
       years: safeYears,
       expectedReturn,
       inflationRate,
+      nominalRequiredMonthlySIP: Math.round(nominalSIP),
       requiredMonthlySIP: Math.round(monthlySIP),
       totalYouWillInvest: totalInvested,
       wealthCreatedByCompounding: Math.round(inflatedGoal - totalInvested)
@@ -230,12 +232,12 @@ export const goalPlanner = tool(
   },
   {
     name: "goalPlanner",
-    description: "Calculate the monthly SIP needed to reach a financial goal (house, car, education, wedding) adjusted for inflation.",
+    description: "Calculate the monthly SIP needed to reach a financial goal (house, car, education, wedding, target corpus like ₹50 lakh or ₹1 crore), returning both nominal and inflation-adjusted required monthly SIP.",
     schema: z.object({
       goalAmount: z.number().describe("Target goal amount in today's Rupees"),
       years: z.number().describe("Years until goal"),
-      expectedReturn: z.number().describe("Expected annual return percentage"),
-      inflationRate: z.number().describe("Expected inflation rate percentage")
+      expectedReturn: z.number().optional().describe("Expected annual return percentage (default 12)"),
+      inflationRate: z.number().optional().describe("Expected inflation rate percentage (default live India CPI)")
     })
   }
 );

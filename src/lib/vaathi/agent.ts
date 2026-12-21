@@ -1,7 +1,7 @@
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatGroq } from "@langchain/groq";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
-import { HumanMessage, SystemMessage, AIMessage, BaseMessage } from "@langchain/core/messages";
+import { HumanMessage, SystemMessage, AIMessage, ToolMessage, BaseMessage } from "@langchain/core/messages";
 import { VAATHI_SYSTEM_PROMPT, getVaathiOpenUISystemPrompt } from "./system-prompt";
 import { vaathiTools } from "./tools";
 import { formatOptimizedMemory } from "./memory";
@@ -15,8 +15,8 @@ export const DEFAULT_GROQ_MODELS = [
 ] as const;
 
 export const DEFAULT_GEMINI_MODELS = [
-  "gemini-flash-lite-latest",
-  "gemini-flash-latest",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
 ] as const;
 
 export const DEPRECATED_GROQ_MODELS: Record<string, string> = {
@@ -88,7 +88,7 @@ export const LLM_TIMEOUT_MS = 12_000;
 /**
  * Create the Valarchi Vaathi ReAct agent (used by scratch/diagnostic scripts).
  * Tier 1: Groq (openai/gpt-oss-120b)
- * Tier 2: Google Gemini (gemini-flash-latest)
+ * Tier 2: Google Gemini (gemini-3.1-flash-lite, gemini-3.5-flash-lite)
  */
 export function createVaathiAgent(overrideModel?: string) {
   const groqApiKey = process.env.GROQ_API_KEY;
@@ -97,7 +97,7 @@ export function createVaathiAgent(overrideModel?: string) {
   if (isGeminiModel(overrideModel) || (!groqApiKey && googleApiKey)) {
     const modelName = isGeminiModel(overrideModel)
       ? overrideModel!
-      : (process.env.GEMINI_MODEL || "gemini-flash-latest");
+      : (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODELS[0]);
     const geminiLlm = new ChatGoogleGenerativeAI({
       model: modelName,
       apiKey: googleApiKey,
@@ -193,51 +193,98 @@ async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): P
  * Tier 1: Groq models (Primary sub-second inference)
  * Tier 2: Google Gemini (Failover secondary tier)
  */
-function selectRelevantTools(query: string) {
-  const q = query.toLowerCase();
-  const hasNumbers = /\d/.test(q);
+const TOOLS_WITH_INFLATION = new Set(["goalPlanner", "retirementCalc", "fdVsMfCompare"]);
+
+const OPENUI_DATA_COMPONENT_REGEX =
+  /\b(Table|PieChart|BarChart|AreaChart|LineChart|HorizontalBarChart|RadarChart|RadialChart|SingleStackedBarChart|ScatterChart|Callout|TextContent|MarkDownRenderer)\s*\(/;
+
+export function isBrokenStubOpenUI(content: string): boolean {
+  const trimmed = content.trim();
+  const isOpenUI = /^root\s*=/.test(trimmed) || /\nroot\s*=/.test(trimmed);
+  if (!isOpenUI) return false;
+  if (/\bForm\s*\(/.test(trimmed)) return true;
+  return !OPENUI_DATA_COMPONENT_REGEX.test(trimmed);
+}
+
+/**
+ * Select relevant tools using recent user turns so follow-ups ("what if inflation is 8%?",
+ * "add 10% step-up", "change to 15 years") keep the right calculators bound.
+ */
+export function selectRelevantTools(messages: Array<{ role: string; content: string }>) {
+  const recentUserText = messages
+    .filter((m) => m.role === "user")
+    .slice(-3)
+    .map((m) => m.content)
+    .join(" ")
+    .toLowerCase();
+
+  const hasNumbers = /\d/.test(recentUserText);
+  const hasCalcIntent = /\b(calculat|comput|how much|what if|compare|project|plan|target|need|save|invest|corpus|monthly|annual|return|interest|inflat|step[- ]?up|lpa|lakhs?|crores?|cr\b)\b/i.test(
+    recentUserText
+  );
+
   const keywordMap: Array<[RegExp, string[]]> = [
-    [/\bsip\b|systematic/i, ["sipCalculator", "goalPlanner"]],
+    [/\bsip\b|systematic|step[- ]?up/i, ["sipCalculator", "goalPlanner"]],
     [/\blumpsum|one[- ]?time/i, ["lumpsumCalculator", "compoundInterestCalc"]],
     [/\bcompound|rule of 72|doubl/i, ["compoundInterestCalc"]],
-    [/\bfd\b|fixed deposit|mutual fund|\bmf\b/i, ["fdVsMfCompare", "sipCalculator"]],
-    [/\bgoal|house|car|wedding|education|lakhs?|crores?/i, ["goalPlanner", "sipCalculator"]],
-    [/\bretire|fire\b|pension|corpus/i, ["retirementCalc", "swpCalc", "npsCalc"]],
-    [/\btax|regime|80c|slab|hra/i, ["taxCompare", "hraExemptionCalc"]],
-    [/\bppf|epf|nps|ssy|sukanya|apy|atal|pomis|\brd\b|recurring/i, ["ppfCalc", "epfCalc", "npsCalc", "ssyCalc", "apyCalc", "pomisCalc", "rdCalc"]],
-    [/\bemi|loan|mortgage|home loan/i, ["emiCalc", "rentVsBuyCalc"]],
-    [/\bemergency|safety|buffer/i, ["emergencyFundCalc"]],
-    [/\bdelay|latte|coffee|habit/i, ["costOfDelayCalc", "latteFactorCalc"]],
-    [/\brent\b|\bbuy\b|property/i, ["rentVsBuyCalc"]],
-    [/\bnet worth|hlv|term|insurance|gratuity|credit card|debt/i, ["netWorthCalc", "hlvCalc", "gratuityCalc", "creditCardPayoffCalc"]],
+    [/\bfd\b|fixed deposit|mutual fund|\bmf\b|ltcg|stcg/i, ["fdVsMfCompare", "sipCalculator"]],
+    [/\bgoal|house|car|wedding|education|lakhs?|crores?|\bcr\b|target|need\s+₹?\d/i, ["goalPlanner", "sipCalculator"]],
+    [/\bretire|fire\b|pension|corpus|swp|withdrawal/i, ["retirementCalc", "swpCalc", "npsCalc"]],
+    [/\btax|regime|80c|80d|slab|hra|lpa\b|salary|income/i, ["taxCompare", "hraExemptionCalc"]],
+    [/\bppf|epf|nps|ssy|sukanya|apy|atal|pomis|\bmis\b|\brd\b|recurring/i, ["ppfCalc", "epfCalc", "npsCalc", "ssyCalc", "apyCalc", "pomisCalc", "rdCalc"]],
+    [/\bemi|loan|mortgage|home loan|tenure/i, ["emiCalc", "rentVsBuyCalc"]],
+    [/\bemergency|safety|buffer|runway/i, ["emergencyFundCalc"]],
+    [/\bdelay|latte|coffee|habit|start\s+later|wait/i, ["costOfDelayCalc", "latteFactorCalc"]],
+    [/\brent\b|\bbuy\b|property|flat/i, ["rentVsBuyCalc", "emiCalc"]],
+    [/\bnet worth|asset|liabilit|hlv|term|insurance|cover|gratuity|credit card|payoff|debt/i, ["netWorthCalc", "hlvCalc", "gratuityCalc", "creditCardPayoffCalc"]],
   ];
 
   const matched = new Set<string>();
   for (const [regex, names] of keywordMap) {
-    if (regex.test(q)) names.forEach((n) => matched.add(n));
+    if (regex.test(recentUserText)) names.forEach((n) => matched.add(n));
   }
 
   if (matched.size > 0) {
     return vaathiTools.filter((t) => matched.has(t.name));
   }
-  if (!hasNumbers) {
+  if (!hasNumbers && !hasCalcIntent) {
     return [];
   }
-  const core = new Set(["sipCalculator", "lumpsumCalculator", "goalPlanner", "retirementCalc", "taxCompare", "fdVsMfCompare", "emiCalc"]);
+  const core = new Set([
+    "sipCalculator",
+    "lumpsumCalculator",
+    "compoundInterestCalc",
+    "goalPlanner",
+    "retirementCalc",
+    "taxCompare",
+    "fdVsMfCompare",
+    "emiCalc",
+    "swpCalc",
+    "emergencyFundCalc",
+  ]);
   return vaathiTools.filter((t) => core.has(t.name));
 }
 
-export async function executeSinglePassVaathi(
-  messages: Array<{ role: string; content: string }>,
-  overrideModel?: string,
-  timeoutMs: number = LLM_TIMEOUT_MS
-) {
+function extractTextContent(content: unknown): string {
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .map((block: unknown) =>
+        typeof block === "string"
+          ? block
+          : typeof block === "object" && block !== null && "text" in block
+          ? String((block as { text: unknown }).text)
+          : ""
+      )
+      .join("")
+      .trim();
+  }
+  return "";
+}
+
+function buildBaseLlm(overrideModel?: string) {
   const groqApiKey = process.env.GROQ_API_KEY;
   const googleApiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
-  const latestQuery = messages[messages.length - 1]?.content || "";
-  const activeTools = selectRelevantTools(latestQuery);
-
-  let llm: any;
 
   if (isGeminiModel(overrideModel) || (!groqApiKey && googleApiKey)) {
     if (!googleApiKey) {
@@ -245,75 +292,145 @@ export async function executeSinglePassVaathi(
     }
     const modelName = isGeminiModel(overrideModel)
       ? overrideModel!
-      : (process.env.GEMINI_MODEL || "gemini-flash-latest");
-    const baseGemini = new ChatGoogleGenerativeAI({
+      : (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODELS[0]);
+    return new ChatGoogleGenerativeAI({
       model: modelName,
       apiKey: googleApiKey,
-      temperature: 0.7,
+      temperature: 0.3,
       maxOutputTokens: 4096,
       maxRetries: 0,
     });
-    llm = activeTools.length > 0 ? baseGemini.bindTools(activeTools) : baseGemini;
-  } else if (groqApiKey) {
+  }
+
+  if (groqApiKey) {
     const groqModel = resolveGroqModel(overrideModel);
-    const baseGroq = new ChatGroq({
+    return new ChatGroq({
       model: groqModel,
       apiKey: groqApiKey,
-      temperature: 0.5,
+      temperature: 0.3,
       maxTokens: 4096,
       maxRetries: 0,
     });
-    llm = activeTools.length > 0 ? baseGroq.bindTools(activeTools) : baseGroq;
-  } else {
-    throw new Error("No AI API key found. Please configure GROQ_API_KEY or GOOGLE_API_KEY.");
   }
 
-  // Token-Optimized Memory: Sliding Window (Last 4 Messages) + Entity State Extraction
-  const formatted = formatOptimizedMemory(messages, getVaathiOpenUISystemPrompt(), 4);
+  throw new Error("No AI API key found. Please configure GROQ_API_KEY or GOOGLE_API_KEY.");
+}
 
-  // Call 1: Single LLM API Request with bounded timeout
-  const response: any = await invokeWithTimeout(llm.invoke(formatted), timeoutMs);
+export async function executeSinglePassVaathi(
+  messages: Array<{ role: string; content: string }>,
+  overrideModel?: string,
+  timeoutMs: number = LLM_TIMEOUT_MS
+) {
+  const startTime = Date.now();
+  const activeTools = selectRelevantTools(messages);
+  const liveRates = await getLiveRates();
+  const baseLlm = buildBaseLlm(overrideModel);
+  const llm = activeTools.length > 0 ? baseLlm.bindTools(activeTools) : baseLlm;
+
+  // Token-Optimized Memory: Sliding Window (Last 6 Messages) + Entity State Extraction
+  const formatted = formatOptimizedMemory(messages, getVaathiOpenUISystemPrompt(liveRates), 6);
+
+  // Call 1: Reason & decide whether to call tools or answer directly
+  const remainingAfterRates = Math.max(2_000, timeoutMs - (Date.now() - startTime));
+  const response: any = await invokeWithTimeout(llm.invoke(formatted), remainingAfterRates);
 
   const toolsUsedNames: string[] = [];
   const openuiDashboards: string[] = [];
+  const toolMessages: ToolMessage[] = [];
 
   if (response.tool_calls && response.tool_calls.length > 0) {
     const toolsMap = new Map<string, any>();
     for (const t of vaathiTools) {
       toolsMap.set(t.name, t);
     }
-    const { inflationRate } = await getLiveRates();
 
-    for (const tc of response.tool_calls) {
-      const targetTool = toolsMap.get(tc.name);
-      if (targetTool) {
-        toolsUsedNames.push(tc.name);
-        try {
-          const rawResultStr = await targetTool.invoke(tc.args);
-          const data = JSON.parse(rawResultStr);
-          openuiDashboards.push(formatToolResultToOpenUI(tc.name, data, inflationRate));
-        } catch (toolErr) {
-          console.error(`Vaathi tool ${tc.name} failed:`, toolErr);
+    await Promise.all(
+      response.tool_calls.map(async (tc: { id?: string; name: string; args?: Record<string, unknown> }) => {
+        const targetTool = toolsMap.get(tc.name);
+        if (!targetTool) {
+          toolMessages.push(
+            new ToolMessage({
+              content: JSON.stringify({ error: `Tool ${tc.name} is not available.` }),
+              tool_call_id: tc.id || tc.name,
+            })
+          );
+          return;
         }
+
+        const safeArgs: Record<string, unknown> = { ...(tc.args || {}) };
+        // Inject live India CPI inflation when omitted on inflation-aware tools
+        if (
+          TOOLS_WITH_INFLATION.has(tc.name) &&
+          (safeArgs.inflationRate === undefined || safeArgs.inflationRate === null)
+        ) {
+          safeArgs.inflationRate = liveRates.inflationRate;
+        }
+
+        try {
+          const rawResultStr = await targetTool.invoke(safeArgs);
+          const data = JSON.parse(rawResultStr);
+          toolsUsedNames.push(tc.name);
+          openuiDashboards.push(formatToolResultToOpenUI(tc.name, data, liveRates.inflationRate));
+          toolMessages.push(
+            new ToolMessage({
+              content: rawResultStr,
+              tool_call_id: tc.id || tc.name,
+            })
+          );
+        } catch (toolErr) {
+          const errMsg = toolErr instanceof Error ? toolErr.message : String(toolErr);
+          console.error(`Vaathi tool ${tc.name} failed:`, toolErr);
+          toolMessages.push(
+            new ToolMessage({
+              content: JSON.stringify({ error: `Calculation failed: ${errMsg}` }),
+              tool_call_id: tc.id || tc.name,
+            })
+          );
+        }
+      })
+    );
+  }
+
+  let textContent = extractTextContent(response.content);
+
+  // If tool calls ran but none produced a dashboard (e.g. validation error), synthesize a real reply
+  if (response.tool_calls?.length > 0 && openuiDashboards.length === 0 && toolMessages.length > 0) {
+    const remainingForSynthesis = timeoutMs - (Date.now() - startTime);
+    if (remainingForSynthesis >= 2_500) {
+      try {
+        const followUp: any = await invokeWithTimeout(
+          baseLlm.invoke([...formatted, response, ...toolMessages]),
+          remainingForSynthesis
+        );
+        const synthesized = extractTextContent(followUp.content);
+        if (synthesized) textContent = synthesized;
+      } catch (synthErr) {
+        console.warn("Vaathi tool-error synthesis failed:", synthErr);
       }
     }
   }
 
-  const textContent =
-    typeof response.content === "string"
-      ? response.content.trim()
-      : Array.isArray(response.content)
-      ? response.content
-          .map((block: unknown) =>
-            typeof block === "string"
-              ? block
-              : typeof block === "object" && block !== null && "text" in block
-              ? String((block as { text: unknown }).text)
-              : ""
-          )
-          .join("")
-          .trim()
-      : "";
+  // Guard against broken stub OpenUI (e.g., Form or Header+TagBlock with zero data)
+  if (openuiDashboards.length === 0 && isBrokenStubOpenUI(textContent)) {
+    const remainingForRetry = timeoutMs - (Date.now() - startTime);
+    if (remainingForRetry >= 2_500) {
+      try {
+        const retryMsg = new HumanMessage(
+          "Do NOT output OpenUI Form or empty cards. Answer my previous question directly in clear plain text with concrete calculations and stated assumptions."
+        );
+        const retryResp: any = await invokeWithTimeout(
+          baseLlm.invoke([...formatted, retryMsg]),
+          remainingForRetry
+        );
+        const retryText = extractTextContent(retryResp.content);
+        if (retryText && !isBrokenStubOpenUI(retryText)) {
+          textContent = retryText;
+        }
+      } catch (retryErr) {
+        console.warn("Vaathi stub-OpenUI retry failed:", retryErr);
+      }
+    }
+  }
 
   let finalContent = "";
   if (openuiDashboards.length === 1) {

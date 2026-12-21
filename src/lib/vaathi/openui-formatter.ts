@@ -196,25 +196,37 @@ function formatGoalDashboard(data: any): string {
   const years = Number(data.years || 1);
   const expectedReturn = Number(data.expectedReturn || 12);
   const inflationRate = Number(data.inflationRate || 6);
+  const nominalSIP = Number(data.nominalRequiredMonthlySIP || 0);
   const requiredSIP = Number(data.requiredMonthlySIP || 0);
   const totalInvested = Number(data.totalYouWillInvest || 0);
   const wealthCreated = Number(data.wealthCreatedByCompounding || Math.max(0, inflatedGoal - totalInvested));
 
+  const rows: Array<[string, string]> = [
+    ["Goal (Today's Value)", inr(goal)],
+    [`Inflation-Adjusted Target (${inflationRate}%)`, inr(inflatedGoal)],
+  ];
+  if (nominalSIP > 0) {
+    rows.push(["Monthly SIP (Nominal Target)", `${inr(nominalSIP)}/month`]);
+  }
+  rows.push(
+    ["Monthly SIP (Inflation-Adjusted)", `${inr(requiredSIP)}/month`],
+    ["Expected Return / Horizon", `${expectedReturn}% p.a. for ${years} yrs`],
+    ["Total You Will Invest", inr(totalInvested)],
+    ["Wealth Created by Compounding", inr(wealthCreated)]
+  );
+
   return [
     `root = Stack([mainCard])`,
-    `mainCard = Card([header, tags, pieChart, summaryTable, note])`,
+    `mainCard = Card([header, tags, pieChart, summaryTable, note, actions])`,
     `header = CardHeader("Goal-Based SIP Plan (${years} Years)", "Target: ${inr(goal)} today → ${inr(inflatedGoal)} inflation-adjusted")`,
-    `tags = TagBlock(["Required SIP: ${inr(requiredSIP)}/mo", "Return: ${expectedReturn}%", "Inflation: ${inflationRate}%"])`,
+    `tags = TagBlock(["Inflation-Adj SIP: ${inr(requiredSIP)}/mo", ${nominalSIP > 0 ? `"Nominal SIP: ${inr(nominalSIP)}/mo", ` : ""}"Return: ${expectedReturn}%", "Inflation: ${inflationRate}%"])`,
     `pieChart = PieChart(["Your Total Investment", "Compounding Wealth"], ${numList([totalInvested, Math.max(0, wealthCreated)])}, "donut")`,
-    ...buildKeyValueTable([
-      ["Goal (Today's Value)", inr(goal)],
-      [`Inflation-Adjusted Target (${inflationRate}%)`, inr(inflatedGoal)],
-      ["Required Monthly SIP", `${inr(requiredSIP)}/month`],
-      ["Total You Will Invest", inr(totalInvested)],
-      ["Wealth Created by Compounding", inr(wealthCreated)],
-    ]),
+    ...buildKeyValueTable(rows),
     `summaryTable = kvTable`,
-    `note = Callout("info", "Why Inflation Adjustment Matters", "Because of ${inflationRate}% annual inflation, a ${inr(goal)} goal today will cost ${inr(inflatedGoal)} in ${years} years.")`,
+    `note = Callout("info", "Assumptions & Inflation Adjustment", "Assumes ${expectedReturn}% p.a. compounded monthly (beginning-of-month SIP) and ${inflationRate}% annual inflation. A ${inr(goal)} goal today will cost ${inr(inflatedGoal)} in ${years} years. Educational estimate only, not guaranteed returns.")`,
+    `actions = Buttons([btnConservative, btnStepUp])`,
+    `btnConservative = Button("Try 10% Return", @ToAssistant("Calculate the monthly SIP needed for ₹${goal} in ${years} years at 10% return and ${inflationRate}% inflation"))`,
+    `btnStepUp = Button("Simulate 10% Step-Up", @ToAssistant("Simulate a ₹${requiredSIP}/month SIP at ${expectedReturn}% for ${years} years with a 10% annual step-up"))`,
   ].join("\n");
 }
 
