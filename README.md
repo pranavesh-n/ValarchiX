@@ -59,7 +59,7 @@ Every engine, calculator, and diagnostic tool in ValarchiX is strictly segregate
 * **Single-Pass 1-Call LLM Execution**: Sub-second (~0.6s) response latency by eliminating multi-turn tool-calling overhead, reducing API token costs by **80%**.
 * **0-Token Pre-LLM Guardrail Interceptor**: Edge-level classifier that filters non-financial or malicious prompts at 0 token cost and 0ms latency.
 * **Zero-Latency Semantic Response Cache**: Instant responses for frequently asked financial queries with 0ms network lag.
-* **Zero-Downtime Multi-Model Failover**: Seamless tiered failover — **1st: Groq** (Qwen 3.8 27B @ ~0.10s ultra-low latency) ➔ **2nd: Google Gemini** (Gemini Flash).
+* **Zero-Downtime Multi-Model Failover**: Seamless tiered failover — **1st: Groq** (`openai/gpt-oss-120b` ➔ `openai/gpt-oss-20b` ➔ `qwen/qwen3.8-27b`) ➔ **2nd: Google Gemini** (`gemini-flash-lite-latest` ➔ `gemini-flash-latest`), all bounded inside a 52s total budget.
 * **25+ Bound Financial Solvers**: Directly bound to internal mathematical solvers (SIP, FIRE, CAGR, XIRR, Union Budget Slabs) with fallback parameter safeguards against `₹0` output anomalies.
 
 ### 7. 📈 Brent-Dekker Numerical XIRR Engine
@@ -179,7 +179,7 @@ Every engine, calculator, and diagnostic tool in ValarchiX is strictly segregate
 * **Authentication & Vault**: [Supabase](https://supabase.com/) (Google OAuth 2.0, session recovery, AES-GCM 256-bit encrypted client-side storage)
 * **PWA & Offline Engine**: Service Workers (`/sw.js`), Web App Manifest, real-time `getInstalledRelatedApps` & `beforeinstallprompt` status tracking
 * **AI Orchestration**: [LangChain](https://www.langchain.com/) & custom Single-Pass Tool-Binding Pipeline
-* **LLM Engine**: Multi-tiered AI pipeline with **1st: Groq** ([Qwen 3.8 27B](https://groq.com/) @ ~0.10s latency) ➔ **2nd: Google Gemini** ([Gemini Flash](https://ai.google.dev/)) with dynamic automated failover
+* **LLM Engine**: Multi-tiered AI pipeline with **1st: Groq** (`openai/gpt-oss-120b` ➔ `openai/gpt-oss-20b` ➔ `qwen/qwen3.8-27b`) ➔ **2nd: Google Gemini** (`gemini-flash-lite-latest` ➔ `gemini-flash-latest`) with automated failover (configurable via `GROQ_MODELS` / `GEMINI_MODELS`)
 * **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (Universal WCAG AA compliance, dark/light theme tokens, responsive layouts)
 * **Mathematical Solvers**: Custom Brent-Dekker numerical solver, quarterly compounding algorithms, and actuarial cash flow engines
 * **Charts**: [Recharts](https://recharts.org/) (smooth vector graphs, rebased line charts, dynamic tooltips, and legends)

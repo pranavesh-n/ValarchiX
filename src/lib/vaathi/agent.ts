@@ -6,6 +6,18 @@ import { VAATHI_SYSTEM_PROMPT, getVaathiOpenUISystemPrompt } from "./system-prom
 import { vaathiTools } from "./tools";
 import { formatOptimizedMemory } from "./memory";
 import { formatToolResultToOpenUI } from "./openui-formatter";
+import { getLiveRates } from "@/lib/api/rates";
+
+export const DEFAULT_GROQ_MODELS = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
+] as const;
+
+export const DEFAULT_GEMINI_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+] as const;
 
 export const DEPRECATED_GROQ_MODELS: Record<string, string> = {
   "llama-3.1-8b-instant": "qwen/qwen3.8-27b",
@@ -19,7 +31,7 @@ export const DEPRECATED_GROQ_MODELS: Record<string, string> = {
   "llama-3.2-90b-vision-preview": "qwen/qwen3.8-27b",
 };
 
-export const DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b";
+export const DEFAULT_GROQ_MODEL = DEFAULT_GROQ_MODELS[0];
 
 export function resolveGroqModel(model?: string): string {
   const chosen = model || process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
@@ -30,9 +42,52 @@ export function isGeminiModel(modelName?: string): boolean {
   return !!modelName && (modelName.startsWith("gemini") || modelName.includes("google"));
 }
 
+function parseModelList(raw?: string): string[] {
+  return (raw || "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+}
+
 /**
- * Create the valarchi Vaathi agent
- * Tier 1: Groq (qwen/qwen3.8-27b)
+ * Resolve ordered failover candidate models from environment config.
+ * Tier 1: Groq models (GROQ_MODELS -> GROQ_MODEL -> gpt-oss-120b, gpt-oss-20b, qwen3.8-27b)
+ * Tier 2: Google Gemini models (GEMINI_MODELS -> GEMINI_MODEL -> flash-lite, flash)
+ */
+export function getCandidateModels(env: NodeJS.ProcessEnv = process.env): string[] {
+  const hasGroqKey = Boolean(env.GROQ_API_KEY);
+  const hasGoogleKey = Boolean(env.GOOGLE_API_KEY || env.GEMINI_API_KEY);
+
+  const groqConfigured = parseModelList(env.GROQ_MODELS);
+  const groqModels = (
+    groqConfigured.length > 0
+      ? groqConfigured
+      : env.GROQ_MODEL
+        ? [env.GROQ_MODEL.trim(), ...DEFAULT_GROQ_MODELS]
+        : [...DEFAULT_GROQ_MODELS]
+  ).map((m) => DEPRECATED_GROQ_MODELS[m] || m);
+
+  const geminiConfigured = parseModelList(env.GEMINI_MODELS);
+  const geminiModels =
+    geminiConfigured.length > 0
+      ? geminiConfigured
+      : env.GEMINI_MODEL
+        ? [env.GEMINI_MODEL.trim(), ...DEFAULT_GEMINI_MODELS]
+        : [...DEFAULT_GEMINI_MODELS];
+
+  return Array.from(
+    new Set([
+      ...(hasGroqKey ? groqModels : []),
+      ...(hasGoogleKey ? geminiModels : []),
+    ])
+  );
+}
+
+export const LLM_TIMEOUT_MS = 12_000;
+
+/**
+ * Create the Valarchi Vaathi ReAct agent (used by scratch/diagnostic scripts).
+ * Tier 1: Groq (openai/gpt-oss-120b)
  * Tier 2: Google Gemini (gemini-flash-latest)
  */
 export function createVaathiAgent(overrideModel?: string) {
@@ -68,7 +123,56 @@ export function createVaathiAgent(overrideModel?: string) {
   return createReactAgent({ llm: groqLlm, tools: vaathiTools });
 }
 
-const LLM_TIMEOUT_MS = 25_000;
+export function isTransientOrUnavailable(err: unknown): boolean {
+  const anyErr = err as { status?: number; code?: string; message?: string };
+  const status = anyErr?.status;
+  if (
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 429 ||
+    (typeof status === "number" && status >= 500)
+  ) {
+    return true;
+  }
+  const msg = `${anyErr?.message || ""} ${anyErr?.code || ""} ${String(err)}`.toLowerCase();
+  if (
+    status === 400 &&
+    (msg.includes("tool_use_failed") ||
+      msg.includes("tool call validation failed") ||
+      msg.includes("invalid_request_error") ||
+      msg.includes("unsupported") ||
+      msg.includes("not supported"))
+  ) {
+    return true;
+  }
+  return (
+    msg.includes("401") ||
+    msg.includes("403") ||
+    msg.includes("429") ||
+    msg.includes("500") ||
+    msg.includes("502") ||
+    msg.includes("503") ||
+    msg.includes("504") ||
+    msg.includes("tool_use_failed") ||
+    msg.includes("tool call validation failed") ||
+    msg.includes("invalid_request_error") ||
+    msg.includes("rate limit") ||
+    msg.includes("quota exceeded") ||
+    msg.includes("model_not_found") ||
+    msg.includes("does not exist") ||
+    msg.includes("decommissioned") ||
+    msg.includes("not supported") ||
+    msg.includes("econnreset") ||
+    msg.includes("etimedout") ||
+    msg.includes("fetch failed") ||
+    msg.includes("timed out") ||
+    msg.includes("timeout") ||
+    msg.includes("aborted") ||
+    msg.includes("api key") ||
+    msg.includes("not configured")
+  );
+}
 
 async function invokeWithTimeout<T>(promise: Promise<T>, ms = LLM_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -125,7 +229,8 @@ function selectRelevantTools(query: string) {
 
 export async function executeSinglePassVaathi(
   messages: Array<{ role: string; content: string }>,
-  overrideModel?: string
+  overrideModel?: string,
+  timeoutMs: number = LLM_TIMEOUT_MS
 ) {
   const groqApiKey = process.env.GROQ_API_KEY;
   const googleApiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
@@ -166,8 +271,8 @@ export async function executeSinglePassVaathi(
   // Token-Optimized Memory: Sliding Window (Last 4 Messages) + Entity State Extraction
   const formatted = formatOptimizedMemory(messages, getVaathiOpenUISystemPrompt(), 4);
 
-  // Call 1: Single LLM API Request with 30s timeout
-  const response: any = await invokeWithTimeout(llm.invoke(formatted));
+  // Call 1: Single LLM API Request with bounded timeout
+  const response: any = await invokeWithTimeout(llm.invoke(formatted), timeoutMs);
 
   const toolsUsedNames: string[] = [];
   const openuiDashboards: string[] = [];
@@ -177,6 +282,7 @@ export async function executeSinglePassVaathi(
     for (const t of vaathiTools) {
       toolsMap.set(t.name, t);
     }
+    const { inflationRate } = await getLiveRates();
 
     for (const tc of response.tool_calls) {
       const targetTool = toolsMap.get(tc.name);
@@ -185,7 +291,7 @@ export async function executeSinglePassVaathi(
         try {
           const rawResultStr = await targetTool.invoke(tc.args);
           const data = JSON.parse(rawResultStr);
-          openuiDashboards.push(formatToolResultToOpenUI(tc.name, data));
+          openuiDashboards.push(formatToolResultToOpenUI(tc.name, data, inflationRate));
         } catch (toolErr) {
           console.error(`Vaathi tool ${tc.name} failed:`, toolErr);
         }

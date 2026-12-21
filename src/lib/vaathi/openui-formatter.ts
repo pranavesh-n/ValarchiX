@@ -30,7 +30,7 @@ function buildKeyValueTable(rows: Array<[string, string]>): string[] {
   ];
 }
 
-function formatSipDashboard(data: any): string {
+function formatSipDashboard(data: any, inflationRate: number): string {
   const monthly = Number(data.monthlyAmount || 0);
   const rate = Number(data.annualReturn || 0);
   const years = Math.max(1, Number(data.years || 1));
@@ -60,8 +60,8 @@ function formatSipDashboard(data: any): string {
     valueSeries.push(Math.round(runningFV));
   }
 
-  // Real purchasing power at ~7% baseline Indian inflation
-  const realValue = Math.round(futureValue / Math.pow(1.07, years));
+  // Real purchasing power at dynamic India CPI inflation
+  const realValue = Math.round(futureValue / Math.pow(1 + inflationRate / 100, years));
 
   const lines = [
     `root = Stack([mainCard])`,
@@ -79,10 +79,10 @@ function formatSipDashboard(data: any): string {
       ["Total Invested", inr(totalInvested)],
       ["Wealth Gained", inr(wealthGained)],
       ["Projected Corpus", inr(futureValue)],
-      ["Real Value (at 7% inflation)", inr(realValue)],
+      [`Real Value (at ${inflationRate}% inflation)`, inr(realValue)],
     ]),
     `summaryTable = kvTable`,
-    `inflationNote = Callout("info", "Inflation-Adjusted Purchasing Power", "At ~7% Indian baseline inflation over ${years} years, ${inr(futureValue)} has today's purchasing power of roughly ${inr(realValue)}.")`,
+    `inflationNote = Callout("info", "Inflation-Adjusted Purchasing Power", "At ${inflationRate}% India CPI inflation over ${years} years, ${inr(futureValue)} has today's purchasing power of roughly ${inr(realValue)}.")`,
     `actions = Buttons([btnStepUp, btnGoal])`,
     `btnStepUp = Button("Simulate 10% Step-Up", @ToAssistant("Simulate this same ₹${monthly}/month SIP at ${rate}% for ${years} years with a 10% annual step-up"))`,
     `btnGoal = Button("Compare vs Lumpsum", @ToAssistant("Compare investing ₹${totalInvested} as a lumpsum vs ₹${monthly}/month SIP at ${rate}% for ${years} years"))`,
@@ -90,7 +90,7 @@ function formatSipDashboard(data: any): string {
   return lines.join("\n");
 }
 
-function formatLumpsumDashboard(data: any): string {
+function formatLumpsumDashboard(data: any, inflationRate: number): string {
   const invested = Number(data.investedAmount || data.amount || 0);
   const rate = Number(data.annualReturn || 0);
   const years = Math.max(1, Number(data.years || 1));
@@ -106,7 +106,7 @@ function formatLumpsumDashboard(data: any): string {
     principalSeries.push(Math.round(invested));
     valueSeries.push(Math.round(invested * Math.pow(1 + rate / 100, y)));
   }
-  const realValue = Math.round(futureValue / Math.pow(1.07, years));
+  const realValue = Math.round(futureValue / Math.pow(1 + inflationRate / 100, years));
 
   return [
     `root = Stack([mainCard])`,
@@ -117,7 +117,7 @@ function formatLumpsumDashboard(data: any): string {
     `areaChart = AreaChart(${strList(labels)}, [sValue, sPrincipal], "natural", "Year", "Value (₹)")`,
     `sValue = Series("Corpus Value", ${numList(valueSeries)})`,
     `sPrincipal = Series("Principal", ${numList(principalSeries)})`,
-    `inflationNote = Callout("info", "Real Purchasing Power (7% Inflation)", "In today's money, ${inr(futureValue)} after ${years} years equals approximately ${inr(realValue)}.")`,
+    `inflationNote = Callout("info", "Real Purchasing Power (${inflationRate}% Inflation)", "In today's money, ${inr(futureValue)} after ${years} years equals approximately ${inr(realValue)}.")`,
     `actions = Buttons([btnSip])`,
     `btnSip = Button("Compare with Monthly SIP", @ToAssistant("If I invest ₹${Math.round(invested / (years * 12))}/month as SIP instead of ₹${invested} lumpsum at ${rate}% for ${years} years, what is the difference?"))`,
   ].join("\n");
@@ -287,11 +287,12 @@ function formatPpfDashboard(data: any): string {
   const maturity = Number(data.maturityAmount || 0);
   const invested = Number(data.totalInvested || 0);
   const interest = Number(data.interestEarned || 0);
+  const rateLabel = String(data.rate || "7.1%");
 
   return [
     `root = Stack([mainCard])`,
     `mainCard = Card([header, tags, pieChart, summaryTable, note])`,
-    `header = CardHeader("Public Provident Fund (PPF) Projection", "${inr(annual)}/year for ${years} years at 7.1% tax-free")`,
+    `header = CardHeader("Public Provident Fund (PPF) Projection", "${inr(annual)}/year for ${years} years at ${esc(rateLabel)} tax-free")`,
     `tags = TagBlock(["Maturity: ${inr(maturity)}", "Deposited: ${inr(invested)}", "Tax-Free Interest: ${inr(interest)}"])`,
     `pieChart = PieChart(["Total Deposited", "Tax-Free Interest"], ${numList([invested, Math.max(0, interest)])}, "donut")`,
     ...buildKeyValueTable([
@@ -393,12 +394,16 @@ function formatGenericToolDashboard(toolName: string, data: Record<string, unkno
   ].join("\n");
 }
 
-export function formatToolResultToOpenUI(toolName: string, data: any): string {
+export function formatToolResultToOpenUI(
+  toolName: string,
+  data: any,
+  inflationRate: number = 6
+): string {
   switch (toolName) {
     case "sipCalculator":
-      return formatSipDashboard(data);
+      return formatSipDashboard(data, inflationRate);
     case "lumpsumCalculator":
-      return formatLumpsumDashboard(data);
+      return formatLumpsumDashboard(data, inflationRate);
     case "compoundInterestCalc":
       return formatCompoundInterestDashboard(data);
     case "fdVsMfCompare":

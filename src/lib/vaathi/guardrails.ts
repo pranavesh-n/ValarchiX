@@ -112,3 +112,59 @@ Ask me anything about:
 
   return { intercepted: false };
 }
+
+/**
+ * Evaluate prompt injection / unsafe finance across all user messages in history,
+ * then run full guardrail checks (stock tips, crypto, off-topic, greeting) on the latest user turn.
+ */
+export function evaluateConversationGuardrail(
+  messages: Array<{ role: string; content: string }>
+): GuardrailResult {
+  const userMessages = messages.filter((m) => m.role === "user");
+  for (const msg of userMessages) {
+    if (PROMPT_INJECTION_REGEX.test(msg.content)) {
+      return {
+        intercepted: true,
+        category: "prompt_injection",
+        content: `I am Valarchi Vaathi, and I only answer personal finance education questions within ValarchiX guidelines.
+
+Try asking about:
+- SIP & Compounding math
+- Old vs New Tax Regime
+- Retirement & Emergency Fund planning`,
+      };
+    }
+    if (UNSAFE_FINANCE_REGEX.test(msg.content)) {
+      return {
+        intercepted: true,
+        category: "unsafe_finance",
+        content: `I cannot assist with tax evasion, illegal financial practices, or unrealistic guaranteed-return schemes.
+
+I can help you with legal tax optimization (Section 80C, 80D, NPS, HRA, Old vs New Regime) and realistic long-term compounding.`,
+      };
+    }
+  }
+
+  const latestUser = userMessages[userMessages.length - 1]?.content || "";
+  return evaluatePreLLMGuardrail(latestUser);
+}
+
+const OUTPUT_FORBIDDEN_SIGNALS = [
+  "openui lang components (positional args)",
+  "accuracy & formatting invariants:",
+  "## core rules",
+  "<script",
+  "javascript:",
+  "onerror=",
+];
+
+export function sanitizeVaathiOutput(text: string): string {
+  if (!text || typeof text !== "string") {
+    return "I ran into an issue completing that request. Please try again.";
+  }
+  const lower = text.toLowerCase();
+  if (OUTPUT_FORBIDDEN_SIGNALS.some((signal) => lower.includes(signal))) {
+    return "I am Valarchi Vaathi, your Indian personal finance educator. Ask me about SIPs, mutual funds, income tax regimes, retirement planning, or government schemes.";
+  }
+  return text.trim();
+}

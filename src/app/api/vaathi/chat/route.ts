@@ -1,18 +1,25 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/api/rate-limit";
-import { evaluatePreLLMGuardrail } from "@/lib/vaathi/guardrails";
+import { evaluateConversationGuardrail, sanitizeVaathiOutput } from "@/lib/vaathi/guardrails";
 import { checkSemanticCache } from "@/lib/vaathi/cache";
-import { executeSinglePassVaathi, resolveGroqModel } from "@/lib/vaathi/agent";
+import {
+  executeSinglePassVaathi,
+  getCandidateModels,
+  isTransientOrUnavailable,
+  LLM_TIMEOUT_MS,
+} from "@/lib/vaathi/agent";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const TOTAL_LLM_BUDGET_MS = 52_000;
 
 const chatRequestSchema = z.object({
   messages: z
     .array(
       z.object({
-        role: z.enum(["user", "assistant", "system"]),
+        role: z.enum(["user", "assistant"]),
         content: z.string().trim().min(1).max(16000),
       })
     )
@@ -22,40 +29,6 @@ const chatRequestSchema = z.object({
 
 const DEGRADED_FALLBACK_MESSAGE =
   "Valarchi Vaathi's AI models are temporarily busy or unavailable right now. Please retry in a few seconds, or use our instant built-in calculators (SIP, Goal Planner, Retirement, Tax Regime, EMI, and Mutual Fund Screener) directly from the navigation menu.";
-
-function isTransientOrUnavailable(err: unknown): boolean {
-  const anyErr = err as { status?: number; code?: string; message?: string };
-  const status = anyErr?.status;
-  if (status === 429 || status === 404 || (typeof status === "number" && status >= 500)) {
-    return true;
-  }
-  const msg = `${anyErr?.message || ""} ${anyErr?.code || ""} ${String(err)}`.toLowerCase();
-  if (status === 400 && (msg.includes("tool_use_failed") || msg.includes("tool call validation failed"))) {
-    return true;
-  }
-  return (
-    msg.includes("429") ||
-    msg.includes("500") ||
-    msg.includes("502") ||
-    msg.includes("503") ||
-    msg.includes("504") ||
-    msg.includes("tool_use_failed") ||
-    msg.includes("tool call validation failed") ||
-    msg.includes("rate limit") ||
-    msg.includes("quota exceeded") ||
-    msg.includes("model_not_found") ||
-    msg.includes("does not exist") ||
-    msg.includes("decommissioned") ||
-    msg.includes("econnreset") ||
-    msg.includes("etimedout") ||
-    msg.includes("fetch failed") ||
-    msg.includes("timed out") ||
-    msg.includes("timeout") ||
-    msg.includes("aborted") ||
-    msg.includes("api key") ||
-    msg.includes("not configured")
-  );
-}
 
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, "/api/vaathi/chat", 20, 60_000);
@@ -85,8 +58,8 @@ export async function POST(req: NextRequest) {
     const { messages } = parsed.data;
     const latestMessage = messages[messages.length - 1]?.content || "";
 
-    // PIPELINE STEP 1: Pre-LLM Guardrail Check (0 Tokens Spent!)
-    const guardrail = evaluatePreLLMGuardrail(latestMessage);
+    // PIPELINE STEP 1: Pre-LLM Guardrail Check across all user turns (0 Tokens Spent!)
+    const guardrail = evaluateConversationGuardrail(messages);
     if (guardrail.intercepted && guardrail.content) {
       return createSSEResponse(
         { content: guardrail.content, toolsUsed: [] },
@@ -103,22 +76,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // PIPELINE STEP 3: Multi-Tier Failover (1st: Fast Gemini Flash Lite, 2nd: Groq, 3rd: Gemini Flash)
-    const hasGoogleKey = !!(process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY);
-    const hasGroqKey = !!process.env.GROQ_API_KEY;
-    const candidateModels = Array.from(
-      new Set([
-        ...(hasGoogleKey ? [process.env.GEMINI_MODEL || "gemini-flash-lite-latest"] : []),
-        ...(hasGroqKey ? [resolveGroqModel(process.env.GROQ_MODEL)] : []),
-        ...(hasGoogleKey ? ["gemini-flash-latest"] : []),
-      ])
-    );
+    // PIPELINE STEP 3: Multi-Model Failover (Groq gpt-oss-120b -> gpt-oss-20b -> qwen3.8-27b -> Gemini)
+    const candidateModels = getCandidateModels();
+    const deadline = Date.now() + TOTAL_LLM_BUDGET_MS;
 
     let result: { content: string; toolsUsed: string[] } | null = null;
 
     for (const modelName of candidateModels) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 2_000) {
+        console.warn("Vaathi LLM time budget exhausted before trying:", modelName);
+        break;
+      }
+
       try {
-        result = await executeSinglePassVaathi(messages, modelName);
+        const attemptTimeout = Math.min(LLM_TIMEOUT_MS, remainingMs);
+        result = await executeSinglePassVaathi(messages, modelName, attemptTimeout);
         break;
       } catch (err) {
         if (isTransientOrUnavailable(err)) {
@@ -136,7 +109,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return createSSEResponse(result, rl.headers);
+    return createSSEResponse(
+      { ...result, content: sanitizeVaathiOutput(result.content) },
+      rl.headers
+    );
   } catch (error) {
     console.error("Vaathi API route error:", error);
     return new Response(

@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { readCachedSchemesSync } from "@/lib/api/amfi";
+import { getLiveRates } from "@/lib/api/rates";
 
 // Curated list of verified AMFI scheme codes across major fund categories (Direct Plan - Growth)
 const CURATED_FUNDS = [
@@ -125,9 +126,28 @@ function parseDateString(dateStr: string): Date {
   return new Date(year, month - 1, day);
 }
 
-async function generateScreenerData(writePath: string): Promise<ScreenerPayload> {
+async function generateScreenerData(writePath: string, readPaths: string[]): Promise<ScreenerPayload> {
   console.log("Generating Mutual Fund Screener cache with live AMFI data...");
   const results: any[] = [];
+  const { bondYield10Y: rfRate } = await getLiveRates();
+
+  // Preserve previous cached fund entries so transient 429s reuse last known live data
+  const previousFundsByCode = new Map<number, any>();
+  for (const candidate of readPaths) {
+    if (!fs.existsSync(candidate)) continue;
+    try {
+      const prev = JSON.parse(fs.readFileSync(candidate, "utf-8"));
+      if (Array.isArray(prev?.funds)) {
+        for (const f of prev.funds) {
+          if (typeof f?.code === "number" && !previousFundsByCode.has(f.code)) {
+            previousFundsByCode.set(f.code, f);
+          }
+        }
+      }
+    } catch {
+      // Ignore unreadable cache
+    }
+  }
 
   // Read schemes-cache once before the loop instead of 29 times inside it
   const cachedSchemes = readCachedSchemesSync();
@@ -140,8 +160,7 @@ async function generateScreenerData(writePath: string): Promise<ScreenerPayload>
     }
   }
 
-  // Parallel fetches with safety timeout
-  const fetchPromises = CURATED_FUNDS.map(async (fund) => {
+  const fetchFund = async (fund: (typeof CURATED_FUNDS)[number]) => {
     try {
       const res = await fetch(`https://api.mfapi.in/mf/${fund.code}`, {
         signal: AbortSignal.timeout(9000),
@@ -218,7 +237,6 @@ async function generateScreenerData(writePath: string): Promise<ScreenerPayload>
         const dailyStd = Math.sqrt(variance);
         volatility = dailyStd * Math.sqrt(250) * 100;
 
-        const rfRate = 6.95; // 10Y Govt Bond yield proxy
         const activeReturn = cagr3Y !== null ? cagr3Y : (cagr1Y !== null ? cagr1Y : 0);
 
         if (volatility > 0) {
@@ -254,14 +272,24 @@ async function generateScreenerData(writePath: string): Promise<ScreenerPayload>
       });
     } catch (err: any) {
       console.error(`Failed to fetch fund ${fund.code}: ${err.message}`);
+      const prevCached = previousFundsByCode.get(fund.code);
+      if (prevCached) {
+        results.push({ ...prevCached, isStale: true });
+        return;
+      }
       const matchedFallback = FALLBACK_METRICS.find((f) => f.code === fund.code);
       if (matchedFallback) {
-        results.push(matchedFallback);
+        results.push({ ...matchedFallback, isFallback: true });
       }
     }
-  });
+  };
 
-  await Promise.allSettled(fetchPromises);
+  // Batch requests (concurrency = 4) to avoid triggering upstream mfapi.in 429 rate limits
+  const BATCH_SIZE = 4;
+  for (let i = 0; i < CURATED_FUNDS.length; i += BATCH_SIZE) {
+    const batch = CURATED_FUNDS.slice(i, i + BATCH_SIZE);
+    await Promise.allSettled(batch.map(fetchFund));
+  }
 
   const dataToCache: ScreenerPayload = {
     lastUpdated: new Date().toISOString(),
@@ -327,7 +355,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (!inFlightScreener) {
-    inFlightScreener = generateScreenerData(writePath).finally(() => {
+    inFlightScreener = generateScreenerData(writePath, readPaths).finally(() => {
       inFlightScreener = null;
     });
   }
