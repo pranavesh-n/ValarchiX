@@ -185,7 +185,21 @@
             "description": "Matching scheme array (when using `q`) or computed fund analytics (when using `code`).",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/FundAnalytics" }
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "schemeCode": { "type": "integer", "example": 122639 },
+                          "schemeName": { "type": "string", "example": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth" }
+                        }
+                      }
+                    },
+                    { "$ref": "#/components/schemas/FundAnalytics" }
+                  ]
+                }
               }
             }
           },
