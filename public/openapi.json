@@ -1,0 +1,422 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ValarchiX API",
+    "version": "2.6.1",
+    "description": "Public API reference for ValarchiX Financial Knowledge OS. Covers live macro rates, AMFI mutual fund search and analytics, portfolio statement parsing, Vaathi AI chat streaming, and authenticated user profile management."
+  },
+  "servers": [
+    {
+      "url": "https://valarchix.vercel.app",
+      "description": "Production"
+    }
+  ],
+  "tags": [
+    { "name": "System", "description": "API availability and dynamic macro benchmarks." },
+    { "name": "Mutual Funds", "description": "Official AMFI scheme lookup, analytics, and screener." },
+    { "name": "Portfolio", "description": "AMFI scheme directory and statement parser." },
+    { "name": "AI Assistant", "description": "Valarchi Vaathi educational chat stream." },
+    { "name": "Account", "description": "Authenticated user profile endpoints." }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Pass a valid Supabase access token in the Authorization header."
+      },
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sb-access-token",
+        "description": "Active browser session cookie for same-origin requests."
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string", "description": "Human-readable error message." }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "uptime": { "type": "integer", "example": 1420 }
+        }
+      },
+      "RatesResponse": {
+        "type": "object",
+        "properties": {
+          "repoRate": { "type": "number", "example": 6.5 },
+          "bondYield10Y": { "type": "number", "example": 6.95 },
+          "inflationRate": { "type": "number", "example": 4.95 },
+          "equityPostTaxReturn": { "type": "number", "example": 10.0 },
+          "inflationSource": { "type": "string", "enum": ["live", "env", "fallback"] },
+          "lastUpdated": { "type": "string", "example": "December 2026" }
+        }
+      },
+      "SchemeSummary": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "integer", "example": 122639 },
+          "name": { "type": "string", "example": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth" },
+          "category": { "type": "string", "example": "Flexi Cap Fund" },
+          "assetClass": { "type": "string", "example": "Equity" },
+          "nav": { "type": "number", "nullable": true, "example": 90.53 }
+        }
+      },
+      "FundAnalytics": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "fund_house": { "type": "string", "example": "PPFAS Mutual Fund" },
+              "scheme_category": { "type": "string", "example": "Equity Scheme - Flexi Cap Fund" },
+              "scheme_code": { "type": "integer", "example": 122639 },
+              "scheme_name": { "type": "string", "example": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth" }
+            }
+          },
+          "currentNav": { "type": "number", "example": 90.53 },
+          "cagr1Y": { "type": "number", "nullable": true, "example": 12.4 },
+          "cagr3Y": { "type": "number", "nullable": true, "example": 16.82 },
+          "cagr5Y": { "type": "number", "nullable": true, "example": 18.14 },
+          "volatility": { "type": "number", "example": 8.77 },
+          "sharpe": { "type": "number", "example": 1.12 },
+          "sortino": { "type": "number", "example": 1.54 },
+          "downSampledChartData": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": { "type": "string", "example": "23-12-2026" },
+                "nav": { "type": "number", "example": 90.53 }
+              }
+            }
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "nullable": true, "example": "investor@example.com" },
+          "fullName": { "type": "string", "example": "Aarav Mehta" },
+          "firstName": { "type": "string", "example": "Aarav" },
+          "avatarUrl": { "type": "string", "nullable": true },
+          "provider": { "type": "string", "example": "google" },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health Check",
+        "description": "Returns API availability status, server timestamp, and uptime.",
+        "responses": {
+          "200": {
+            "description": "Service is healthy.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rates": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Get Live Macro Rates",
+        "description": "Returns live India CPI inflation (World Bank API) alongside RBI repo rate, 10Y G-Sec yield, and equity benchmark return.",
+        "responses": {
+          "200": {
+            "description": "Dynamic macro benchmark rates.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RatesResponse" }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (60 req / 60s).",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mutual-funds": {
+      "get": {
+        "tags": ["Mutual Funds"],
+        "summary": "Search Mutual Funds or Get Fund Analytics",
+        "description": "Pass `q` to search up to 10 matching AMFI schemes, or pass numeric `code` to fetch NAV history, 1Y/3Y/5Y CAGR, volatility, Sharpe, and Sortino ratios.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search keywords (1–100 characters). Mutually exclusive with `code`.",
+            "schema": { "type": "string", "maxLength": 100 },
+            "example": "parag parikh flexi"
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Numeric AMFI scheme code (e.g. 122639).",
+            "schema": { "type": "string", "pattern": "^\\d+$" },
+            "example": "122639"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching scheme array (when using `q`) or computed fund analytics (when using `code`).",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FundAnalytics" }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Scheme data not found.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (60 req / 60s)."
+          }
+        }
+      }
+    },
+    "/api/mutual-funds/screener": {
+      "get": {
+        "tags": ["Mutual Funds"],
+        "summary": "Curated Fund Screener",
+        "description": "Returns risk-return metrics across 29 curated Direct-Plan Growth mutual funds sorted by 3Y CAGR.",
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "description": "Set to `true` to bypass the 24-hour cache (stricter rate limit applies).",
+            "schema": { "type": "string", "enum": ["true"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Screener snapshot with `source`, `lastUpdated`, and `funds` array."
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 req / 60s cached, 5 req / 60s refresh)."
+          }
+        }
+      }
+    },
+    "/api/portfolio/schemes": {
+      "get": {
+        "tags": ["Portfolio"],
+        "summary": "List AMFI Schemes",
+        "description": "Returns the lightweight official AMFI mutual fund directory with latest NAVs for search and autocomplete.",
+        "responses": {
+          "200": {
+            "description": "Scheme directory payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "count": { "type": "integer", "example": 14210 },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/SchemeSummary" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "description": "Rate limit exceeded (30 req / 60s)." },
+          "500": { "description": "Failed to fetch AMFI scheme list." }
+        }
+      }
+    },
+    "/api/portfolio/parse": {
+      "post": {
+        "tags": ["Portfolio"],
+        "summary": "Parse Portfolio Statement",
+        "description": "Fuzzy-matches CSV exports or plain-text mutual fund statements (max 512 KB) against AMFI schemes and returns normalized holdings with weights summing to 100%.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "CSV or plain-text holdings statement (max 512 KB)."
+                  }
+                }
+              },
+              "example": {
+                "text": "Scheme Name,Units,Invested Value,Current Value\nParag Parikh Flexi Cap Fund Direct Growth,100,6500,9053\nUTI Nifty 50 Index Fund Direct Growth,50,6200,8415"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Normalized holdings array." },
+          "400": { "description": "No text provided for parsing." },
+          "413": { "description": "Payload too large (max 512 KB)." },
+          "429": { "description": "Rate limit exceeded (20 req / 60s)." },
+          "503": { "description": "AMFI scheme database temporarily unavailable." }
+        }
+      }
+    },
+    "/api/vaathi/chat": {
+      "post": {
+        "tags": ["AI Assistant"],
+        "summary": "Valarchi Vaathi Chat Stream",
+        "description": "Sends conversation messages and streams educational financial guidance as Server-Sent Events (`tools_used`, `content`, `done`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["messages"],
+                "properties": {
+                  "messages": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": ["role", "content"],
+                      "properties": {
+                        "role": { "type": "string", "enum": ["user", "assistant"] },
+                        "content": { "type": "string", "minLength": 1, "maxLength": 16000 }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Explain the difference between Direct and Regular mutual fund plans briefly."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE stream (`text/event-stream`).",
+            "content": {
+              "text/event-stream": {
+                "schema": { "type": "string" },
+                "example": "data: {\"type\":\"content\",\"content\":\"Direct plans exclude distributor commissions...\"}\n\ndata: {\"type\":\"done\"}"
+              }
+            }
+          },
+          "400": { "description": "Invalid chat request payload." },
+          "429": { "description": "Rate limit exceeded (20 req / 60s)." }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": ["Account"],
+        "summary": "Get User Profile",
+        "description": "Returns the authenticated user's profile metadata.",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Authenticated profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": { "$ref": "#/components/schemas/Profile" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "429": { "description": "Rate limit exceeded (60 req / 60s)." }
+        }
+      },
+      "patch": {
+        "tags": ["Account"],
+        "summary": "Update User Profile",
+        "description": "Updates `fullName` and/or `avatarUrl` for the authenticated user.",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "avatarUrl": { "type": "string", "description": "HTTPS URL or empty string to clear." }
+                }
+              },
+              "example": {
+                "fullName": "Aarav Mehta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": { "$ref": "#/components/schemas/Profile" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation failed or malformed JSON." },
+          "401": { "description": "Authentication required." },
+          "429": { "description": "Rate limit exceeded (20 req / 60s)." }
+        }
+      }
+    }
+  }
+}

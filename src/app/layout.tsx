@@ -81,7 +81,7 @@ export default function RootLayout({
                   💡 &ldquo;We don&apos;t tell what to pick, we tell how to pick&rdquo;
                 </p>
                 <p className="leading-relaxed max-w-4xl mx-auto">
-                  ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full <a href="/disclaimer" className="text-emerald hover:underline font-semibold">Disclaimer &amp; Legal Disclosures</a> before using the platform.
+                  ValarchiX is an educational simulator for building financial knowledge. Calculators, planning models, and metrics are designed to teach analytical thinking. We do not provide SEBI-registered investment, legal, or tax advice. Read our full <a href="/disclaimer" className="text-emerald hover:underline font-semibold">Disclaimer &amp; Legal Disclosures</a> or explore the <a href="/docs" className="text-emerald hover:underline font-semibold">API Docs</a> before using the platform.
                 </p>
                 <SellWithBoostBadge className="pt-2 justify-center" />
                 <p>© {new Date().getFullYear()} ValarchiX. All rights reserved.</p>
