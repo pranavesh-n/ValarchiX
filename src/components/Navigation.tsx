@@ -740,7 +740,7 @@ export default function Navigation() {
 
           {/* Right Action Buttons: PDF, Theme Toggle & Google Profile Dropdown */}
           <div className="flex items-center gap-3">
-            {pathname && !["/", "/profile", "/about", "/disclaimer", "/auth", "/vaathi"].includes(pathname) && !pathname.startsWith("/auth") && (
+            {pathname && !["/", "/profile", "/about", "/disclaimer", "/privacy", "/auth", "/vaathi"].includes(pathname) && !pathname.startsWith("/auth") && (
               <button
                 onClick={() => window.print()}
                 className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border-navy bg-navy-card/50 text-muted-grey hover:text-heading transition-all text-xs font-bold cursor-pointer shadow-sm"
