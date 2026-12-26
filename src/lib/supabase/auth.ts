@@ -3,27 +3,11 @@ import { FinancialDigitalTwin, FinancialDnaSessionRecord } from "../engine/types
 
 export async function signInWithGoogle(nextPath = "/profile") {
   if (typeof window === "undefined") return;
-  const supabase = createClient();
-  const origin = window.location.origin || process.env.NEXT_PUBLIC_SITE_URL || "https://valarchix.vercel.app";
-  const redirectTo = `${origin}${nextPath}`;
-
-  try {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo,
-        queryParams: {
-          prompt: "select_account",
-        },
-      },
-    });
-
-    if (error) {
-      console.error("Google Sign-In Error:", error);
-    }
-  } catch (err) {
-    console.error("Unexpected Sign-In Error:", err);
-  }
+  const safeNext =
+    nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
+      ? nextPath
+      : "/profile";
+  window.location.assign(`/api/auth/google?next=${encodeURIComponent(safeNext)}`);
 }
 
 export async function signOutUser() {
