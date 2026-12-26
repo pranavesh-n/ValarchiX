@@ -478,8 +478,9 @@ export default function ProfilePage() {
 
       // Check Passcode State strictly for this authenticated user
       if (s?.user) {
-        const userPin = localStorage.getItem(getUserPasscodeKey(s.user.id)) || localStorage.getItem("valarchix_app_pin");
-        setPasscodeEnabled(!!userPin);
+        const userPin = localStorage.getItem(getUserPasscodeKey(s.user.id));
+        const userEnabled = localStorage.getItem(getUserLockEnabledKey(s.user.id)) === "true";
+        setPasscodeEnabled(Boolean(userPin && userEnabled));
       } else {
         setPasscodeEnabled(false);
       }
@@ -563,10 +564,6 @@ export default function ProfilePage() {
         localStorage.setItem(getUserPasscodeKey(userId), hashed);
         localStorage.setItem(getUserLockEnabledKey(userId), "true");
         sessionStorage.setItem(getUserSessionUnlockedKey(userId), "true");
-
-        // Backwards compatibility keys
-        localStorage.setItem("valarchix_app_pin", hashed);
-        sessionStorage.setItem("valarchix_session_unlocked", "true");
         setAppUnlockedInSession(true);
         setCachedUserInfo(session.user);
 

@@ -107,7 +107,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
     }
 
     if (!currentUserSession?.user) {
-      setIsLocked(checkIsAppLockedSync());
+      setIsLocked(false);
       return;
     }
 
@@ -117,11 +117,8 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
     const pinKey = getUserPasscodeKey(userId);
     const lockEnabledKey = getUserLockEnabledKey(userId);
 
-    const isLockExplicitlyEnabled =
-      localStorage.getItem(lockEnabledKey) === "true" ||
-      localStorage.getItem("valarchix_app_lock_enabled") === "true";
-    const savedPinHash =
-      localStorage.getItem(pinKey) || localStorage.getItem("valarchix_app_pin");
+    const isLockExplicitlyEnabled = localStorage.getItem(lockEnabledKey) === "true";
+    const savedPinHash = localStorage.getItem(pinKey);
 
     if (isLockExplicitlyEnabled && savedPinHash) {
       setIsLocked(true);
@@ -150,6 +147,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
     } = supabase.auth.onAuthStateChange((event: any, newSession: any) => {
       setSession(newSession);
       if (event === "SIGNED_OUT" || !newSession?.user) {
+        setAppUnlockedInSession(false);
         setIsLocked(false);
         setPinInput("");
       } else {

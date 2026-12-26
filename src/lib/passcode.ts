@@ -220,25 +220,15 @@ export function checkIsAppLockedSync(): boolean {
   try {
     const activeUserId = localStorage.getItem("valarchix_active_user_id");
 
-    // Check active user's PIN lock
+    // Check active user's scoped PIN lock only (never leak lock across users or signed-out state)
     if (activeUserId) {
       const isLockExplicitlyEnabled =
-        localStorage.getItem(getUserLockEnabledKey(activeUserId)) === "true" ||
-        localStorage.getItem("valarchix_app_lock_enabled") === "true";
-      const userPin =
-        localStorage.getItem(getUserPasscodeKey(activeUserId)) ||
-        localStorage.getItem("valarchix_app_pin");
+        localStorage.getItem(getUserLockEnabledKey(activeUserId)) === "true";
+      const userPin = localStorage.getItem(getUserPasscodeKey(activeUserId));
 
       if (userPin && isLockExplicitlyEnabled) {
         return true;
       }
-    }
-
-    // Check global fallback PIN
-    const legacyPin = localStorage.getItem("valarchix_app_pin");
-    const isLegacyLockEnabled = localStorage.getItem("valarchix_app_lock_enabled") === "true";
-    if (legacyPin && isLegacyLockEnabled) {
-      return true;
     }
   } catch (err) {
     console.warn("Sync lock check error:", err);

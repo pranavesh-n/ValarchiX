@@ -1,5 +1,6 @@
 import { createClient } from "./client";
 import { FinancialDigitalTwin, FinancialDnaSessionRecord } from "../engine/types";
+import { setAppUnlockedInSession } from "../passcode";
 
 export async function signInWithGoogle(nextPath = "/profile") {
   if (typeof window === "undefined") return;
@@ -11,15 +12,17 @@ export async function signInWithGoogle(nextPath = "/profile") {
 }
 
 export async function signOutUser() {
-  // 1. Purge any legacy auth/vault keys from browser storage
+  // 1. Purge auth/vault/chat keys while preserving user-scoped passcode settings (like Sikkanam)
+  setAppUnlockedInSession(false);
   if (typeof window !== "undefined") {
     Object.keys(localStorage).forEach((key) => {
       if (
         key.startsWith("sb-") ||
         key.includes("supabase") ||
         key.includes("VALARCHIX_") ||
-        key.startsWith("valarchix_app_") ||
-        key === "vaathi-chat-history"
+        key === "vaathi-chat-history" ||
+        key === "valarchix_app_pin_attempts" ||
+        key === "valarchix_app_pin_lockout_until"
       ) {
         localStorage.removeItem(key);
       }
