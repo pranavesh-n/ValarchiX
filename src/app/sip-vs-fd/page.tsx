@@ -631,7 +631,7 @@ export default function SipVsFdCalculator() {
                 <span>Wealth Gap (Opportunity Cost)</span>
               </span>
               <p className="text-xl sm:text-2xl font-extrabold text-cyan-600 dark:text-cyan-300 mt-1">
-                +{formatCurrency(calculations.wealthGapNominal)}
+                {formatCurrency(calculations.wealthGapNominal)}
               </p>
               <div className="text-[10px] text-muted-grey pt-1">
                 Mutual Funds created <strong className="text-cyan-600 dark:text-cyan-300">{calculations.mfMultiplier}x</strong> the wealth of FD!

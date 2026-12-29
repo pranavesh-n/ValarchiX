@@ -686,7 +686,6 @@ export default function XirrCalculator() {
                       xirrResult.netGain >= 0 ? "text-emerald" : "text-red-400"
                     }`}
                   >
-                    {xirrResult.netGain >= 0 ? "+" : ""}
                     {fmtCurrency(xirrResult.netGain)}
                   </span>
                 </div>
@@ -697,7 +696,6 @@ export default function XirrCalculator() {
                       Number(xirrResult.absoluteReturn) >= 0 ? "text-emerald" : "text-red-400"
                     }`}
                   >
-                    {Number(xirrResult.absoluteReturn) >= 0 ? "+" : ""}
                     {xirrResult.absoluteReturn}%
                   </span>
                 </div>

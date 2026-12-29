@@ -471,7 +471,7 @@ export default function PortfolioStrategySimulatorPage() {
             <div className="glass-card p-3.5 sm:p-4 space-y-1">
               <span className="text-[10px] sm:text-[11px] font-medium text-muted-grey">Final Portfolio Value</span>
               <div className="text-base sm:text-lg font-bold font-mono text-emerald truncate">{formatINR(simOutput.finalValue)}</div>
-              <p className="text-[10px] text-emerald font-mono truncate">+{formatINR(simOutput.totalGain)} profit</p>
+              <p className="text-[10px] text-emerald font-mono truncate">{formatINR(simOutput.totalGain)} profit</p>
             </div>
 
             <div className="glass-card p-3.5 sm:p-4 space-y-1">
@@ -940,7 +940,7 @@ export default function PortfolioStrategySimulatorPage() {
                 <div>
                   <span className="text-xs text-muted-grey block">Wealth Difference</span>
                   <span className="text-base sm:text-lg font-bold font-mono text-blue-500">
-                    {whatIfResult.diffWealth >= 0 ? "+" : ""}{formatINR(whatIfResult.diffWealth)} ({whatIfResult.diffWealthPct}%)
+                    {formatINR(whatIfResult.diffWealth)} ({whatIfResult.diffWealthPct}%)
                   </span>
                 </div>
               </div>
@@ -1022,7 +1022,7 @@ export default function PortfolioStrategySimulatorPage() {
               <div className="bg-navy-bg/80 p-3.5 sm:p-4 rounded-xl border border-border-navy space-y-1">
                 <span className="text-[11px] text-muted-grey block">Shortfall / Surplus</span>
                 <span className={`text-base sm:text-lg font-bold font-mono truncate block ${goalResult.isGoalAchievable ? "text-emerald" : "text-red-500"}`}>
-                  {goalResult.shortfallOrSurplus >= 0 ? "+" : ""}{formatINR(goalResult.shortfallOrSurplus)}
+                  {formatINR(goalResult.shortfallOrSurplus)}
                 </span>
                 <span className="text-[10px] text-muted-grey block">{goalResult.isGoalAchievable ? "Goal On Track" : "Action Needed"}</span>
               </div>

@@ -697,7 +697,7 @@ export default function PortfolioAnalyzer() {
                   <div className="flex justify-between items-center text-[10px] bg-navy-card/20 px-2 py-1 rounded">
                     <span className="text-muted-grey font-medium">Profit / Loss</span>
                     <span className={`font-bold ${item.pnlAmount >= 0 ? "text-emerald" : "text-red-400"}`}>
-                      {item.pnlAmount >= 0 ? "+" : ""}₹{Math.round(item.pnlAmount).toLocaleString("en-IN")} ({item.pnlPercent.toFixed(2)}%)
+                      ₹{Math.round(item.pnlAmount).toLocaleString("en-IN")} ({item.pnlPercent.toFixed(2)}%)
                     </span>
                   </div>
                 </div>
@@ -732,10 +732,9 @@ export default function PortfolioAnalyzer() {
             <div className="p-4 rounded-xl border border-border-navy bg-navy-card/30">
               <span className="text-[10px] uppercase font-bold text-muted-grey block">Total Returns (P&L)</span>
               <p className={`text-xl font-bold mt-1 ${calculations.totalPnlAmount >= 0 ? "text-emerald" : "text-red-400"}`}>
-                {calculations.totalPnlAmount >= 0 ? "+" : ""}
                 ₹{calculations.totalPnlAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 <span className="text-xs ml-1.5 font-semibold">
-                  ({calculations.totalPnlAmount >= 0 ? "+" : ""}{calculations.totalPnlPercent.toFixed(2)}%)
+                  ({calculations.totalPnlPercent.toFixed(2)}%)
                 </span>
               </p>
               <span className="text-[9px] text-muted-grey block mt-0.5">Absolute returns overview</span>

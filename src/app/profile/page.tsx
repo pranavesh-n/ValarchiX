@@ -203,7 +203,7 @@ export default function ProfilePage() {
           sessionStorage.setItem("valarchix_login_toast_shown", "true");
           const rawName = newSession.user.user_metadata?.full_name || newSession.user.email?.split("@")[0] || "Investor";
           const name = getPrimaryFirstName(rawName);
-          showToast(`Logged in successfully as ${name} âœ…`);
+          showToast(`Logged in successfully as ${name}`);
         }
       } else if (event === "SIGNED_OUT") {
         sessionStorage.removeItem("valarchix_login_toast_shown");
@@ -229,7 +229,7 @@ export default function ProfilePage() {
       document.documentElement.classList.remove("light");
     }
     window.dispatchEvent(new CustomEvent("valarchix_theme_changed", { detail: nextTheme }));
-    showToast(`Switched to ${nextTheme === "light" ? "Light Mode â˜€ï¸" : "Dark Mode ðŸŒ™"}`);
+    showToast(`Switched to ${nextTheme === "light" ? "Light Mode" : "Dark Mode"}`);
   };
 
   const handlePinKeyPress = async (digit: string) => {
@@ -252,7 +252,7 @@ export default function ProfilePage() {
         setTimeout(() => {
           setPasscodeModalOpen(false);
           setCurrentPin("");
-          showToast(isUpdate ? "4-digit PIN updated successfully âœ…" : "4-digit PIN enabled successfully âœ…");
+          showToast(isUpdate ? "4-digit PIN updated successfully" : "4-digit PIN enabled successfully");
         }, 120);
       }
     }
@@ -320,7 +320,7 @@ export default function ProfilePage() {
   const executeClearCache = () => {
     sessionStorage.clear();
     setConfirmClearCacheOpen(false);
-    showToast("Temporary session cache reset successfully âœ…");
+    showToast("Temporary session cache reset successfully");
   };
 
   const handleSignOut = () => {
@@ -346,7 +346,7 @@ export default function ProfilePage() {
     : "Guest Investor";
   const userEmail = session?.user
     ? session.user.email
-    : "Not signed in Â· Connect Google to sync";
+    : "Not signed in · Connect Google to sync";
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn pb-16 pt-2">
@@ -503,7 +503,7 @@ export default function ProfilePage() {
                           </span>
                         </div>
                         <div className="text-xs text-muted-grey mt-0.5">
-                          Surplus: <strong className="text-emerald">{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(surplus)}/mo</strong> â€¢ {s.dnaScore?.status || "Verified Diagnostic"}
+                          Surplus: <strong className="text-emerald">{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(surplus)}/mo</strong> • {s.dnaScore?.status || "Verified Diagnostic"}
                         </div>
                       </div>
                     </div>
@@ -562,7 +562,7 @@ export default function ProfilePage() {
                                       <div class="logo">ValarchiX Financial DNA Diagnostic</div>
                                       <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;">Historical Session Analysis</div>
                                     </div>
-                                    <div class="badge">Grade ${escapeHtml(dna.grade)} â€¢ Score ${escapeHtml(dna.overallScore)}/100</div>
+                                    <div class="badge">Grade ${escapeHtml(dna.grade)} • Score ${escapeHtml(dna.overallScore)}/100</div>
                                   </div>
                                   <div class="score-box">
                                     <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #94A3B8; font-weight: 800;">Diagnostic Result</div>
@@ -584,7 +584,7 @@ export default function ProfilePage() {
                                         <div class="pillar-row">
                                           <div>
                                             <strong style="font-size: 14px;">${escapeHtml(p.name)}</strong>
-                                            <div style="font-size: 12px; color: #94A3B8;">${escapeHtml(p.statusText)} â€¢ ${escapeHtml(p.keyMetricLabel)}: <strong>${escapeHtml(p.keyMetricValue)}</strong></div>
+                                            <div style="font-size: 12px; color: #94A3B8;">${escapeHtml(p.statusText)} • ${escapeHtml(p.keyMetricLabel)}: <strong>${escapeHtml(p.keyMetricValue)}</strong></div>
                                           </div>
                                           <div style="text-align: right;">
                                             <span style="font-weight: 900; font-size: 16px; color: ${p.score >= 80 ? '#34D399' : p.score >= 60 ? '#FBBF24' : '#F87171'}">${escapeHtml(p.score)} pts</span>
@@ -720,13 +720,13 @@ export default function ProfilePage() {
               <div>
                 <div className="text-sm font-bold text-heading">Appearance &amp; Theme</div>
                 <div className="text-xs text-muted-grey">
-                  {theme === "dark" ? "Currently using Dark Mode (Tap to switch to Light)" : "Currently using Light Mode (Tap to switch to Dark)"}
+                  {theme === "dark" ? "Dark" : "Light"}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-black bg-navy-bg border border-border-navy text-heading">
-                {theme === "dark" ? "Dark ðŸŒ™" : "Light â˜€ï¸"}
+                {theme === "dark" ? "Dark" : "Light"}
               </span>
               <ChevronRight size={16} className="text-muted-grey" />
             </div>
@@ -736,7 +736,7 @@ export default function ProfilePage() {
           <div
             onClick={() => {
               if (isPwaInstalled) {
-                showToast("ValarchiX standalone app is active âœ…");
+                showToast("ValarchiX standalone app is active");
               } else {
                 window.dispatchEvent(new Event("valarchix_install_prompt"));
                 showToast("Opening app install prompt...");
@@ -851,7 +851,7 @@ export default function ProfilePage() {
 
       {/* Footer Version Tag */}
       <div className="text-center text-xs text-muted-grey font-mono pt-2">
-        à®µà®³à®°à¯à®šà¯à®šà®¿ Â· ValarchiX v2.6.1
+        வளர்ச்சி · ValarchiX v2.6.2
       </div>
 
       {/* =========================================================================
@@ -883,19 +883,19 @@ export default function ProfilePage() {
               <div className="space-y-2 text-xs text-muted-grey">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-emerald shrink-0" />
-                  <span>ðŸ›¡ï¸ <strong>App Security Lock</strong> (4-digit biometric / passcode)</span>
+                  <span><strong>App Security Lock</strong> (4-digit biometric / passcode)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-emerald shrink-0" />
-                  <span>ðŸ“Š <strong>Financial DNA Cloud Records</strong> (History &amp; trends)</span>
+                  <span><strong>Financial DNA Cloud Records</strong> (History &amp; trends)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-emerald shrink-0" />
-                  <span>ðŸ“¥ <strong>Full Factsheet &amp; PDF Downloads</strong> across all tools</span>
+                  <span><strong>Full Factsheet &amp; PDF Downloads</strong> across all tools</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-emerald shrink-0" />
-                  <span>ðŸŽ¯ <strong>Cross-Device Sync</strong> (Mobile, Desktop &amp; Tablets)</span>
+                  <span><strong>Cross-Device Sync</strong> (Mobile, Desktop &amp; Tablets)</span>
                 </div>
               </div>
             </div>
@@ -953,7 +953,7 @@ export default function ProfilePage() {
                 aria-level={1}
                 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"
               >
-                {passcodeEnabled ? "Change Passcode PIN ðŸ”" : "Set 4-Digit Passcode ðŸ”"}
+                {passcodeEnabled ? "Change Passcode PIN" : "Set 4-Digit Passcode"}
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
                 Enter 4 digits to secure ValarchiX on this device

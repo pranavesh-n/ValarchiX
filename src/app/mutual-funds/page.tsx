@@ -791,7 +791,7 @@ export default function MutualFundAnalyzer() {
                             <td className="px-4 py-4 font-mono whitespace-nowrap">
                               {displayCagr1Y !== null && displayCagr1Y !== undefined ? (
                                 <span className={`font-bold ${displayCagr1Y >= 12 ? "text-emerald" : displayCagr1Y >= 0 ? "text-emerald/80" : "text-rose-400"}`}>
-                                  {displayCagr1Y >= 0 ? "+" : ""}{displayCagr1Y.toFixed(2)}%
+                                  {displayCagr1Y.toFixed(2)}%
                                 </span>
                               ) : (
                                 <span className="text-muted-grey/60">-</span>
@@ -802,7 +802,7 @@ export default function MutualFundAnalyzer() {
                             <td className="px-4 py-4 font-mono whitespace-nowrap">
                               {displayCagr3Y !== null && displayCagr3Y !== undefined ? (
                                 <span className={`font-extrabold ${displayCagr3Y >= 15 ? "text-emerald drop-shadow-[0_0_8px_rgba(16,185,129,0.3)]" : displayCagr3Y >= 0 ? "text-emerald/90" : "text-rose-400"}`}>
-                                  {displayCagr3Y >= 0 ? "+" : ""}{displayCagr3Y.toFixed(2)}%
+                                  {displayCagr3Y.toFixed(2)}%
                                 </span>
                               ) : (
                                 <span className="text-muted-grey/60">-</span>
@@ -813,7 +813,7 @@ export default function MutualFundAnalyzer() {
                             <td className="px-4 py-4 font-mono whitespace-nowrap">
                               {displayCagr5Y !== null && displayCagr5Y !== undefined ? (
                                 <span className={`font-bold ${displayCagr5Y >= 15 ? "text-emerald" : displayCagr5Y >= 0 ? "text-emerald/80" : "text-rose-400"}`}>
-                                  {displayCagr5Y >= 0 ? "+" : ""}{displayCagr5Y.toFixed(2)}%
+                                  {displayCagr5Y.toFixed(2)}%
                                 </span>
                               ) : (
                                 <span className="text-muted-grey/60">-</span>
@@ -928,7 +928,7 @@ export default function MutualFundAnalyzer() {
                               {adjustInflation ? "3Y Real CAGR" : "3Y CAGR"}
                             </span>
                             <span className={`font-mono font-extrabold text-sm ${displayCagr3Y && displayCagr3Y >= 14 ? "text-emerald" : displayCagr3Y && displayCagr3Y >= 0 ? "text-emerald/90" : "text-rose-400"}`}>
-                              {displayCagr3Y !== null && displayCagr3Y !== undefined ? `${displayCagr3Y >= 0 ? "+" : ""}${displayCagr3Y.toFixed(2)}%` : "-"}
+                              {displayCagr3Y !== null && displayCagr3Y !== undefined ? `${displayCagr3Y.toFixed(2)}%` : "-"}
                             </span>
                           </div>
                         </div>
@@ -938,13 +938,13 @@ export default function MutualFundAnalyzer() {
                           <div>
                             <span className="text-[10px] text-muted-grey block">1Y CAGR</span>
                             <span className={`font-mono font-bold text-xs ${displayCagr1Y && displayCagr1Y >= 0 ? "text-emerald" : "text-rose-400"}`}>
-                              {displayCagr1Y !== null && displayCagr1Y !== undefined ? `${displayCagr1Y >= 0 ? "+" : ""}${displayCagr1Y.toFixed(1)}%` : "-"}
+                              {displayCagr1Y !== null && displayCagr1Y !== undefined ? `${displayCagr1Y.toFixed(1)}%` : "-"}
                             </span>
                           </div>
                           <div>
                             <span className="text-[10px] text-muted-grey block">5Y CAGR</span>
                             <span className={`font-mono font-bold text-xs ${displayCagr5Y && displayCagr5Y >= 0 ? "text-emerald" : "text-rose-400"}`}>
-                              {displayCagr5Y !== null && displayCagr5Y !== undefined ? `${displayCagr5Y >= 0 ? "+" : ""}${displayCagr5Y.toFixed(1)}%` : "-"}
+                              {displayCagr5Y !== null && displayCagr5Y !== undefined ? `${displayCagr5Y.toFixed(1)}%` : "-"}
                             </span>
                           </div>
                           <div>

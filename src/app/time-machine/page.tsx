@@ -113,10 +113,10 @@ export default function TimeMachinePage() {
                 <div className="text-xs font-bold uppercase">Parsed Assumptions Preview</div>
                 <div className="text-xs mt-1 space-x-2">
                   {previewParams.monthlySipDelta && (
-                    <span>SIP Delta: <strong>+₹{previewParams.monthlySipDelta.toLocaleString('en-IN')}/mo</strong></span>
+                    <span>SIP Delta: <strong>₹{previewParams.monthlySipDelta.toLocaleString('en-IN')}/mo</strong></span>
                   )}
                   {previewParams.stepUpPctDelta && (
-                    <span>Step-Up: <strong>+{previewParams.stepUpPctDelta}%/yr</strong></span>
+                    <span>Step-Up: <strong>{previewParams.stepUpPctDelta}%/yr</strong></span>
                   )}
                   {previewParams.marketCrashPct && (
                     <span>Crash: <strong>-{previewParams.marketCrashPct}%</strong></span>
