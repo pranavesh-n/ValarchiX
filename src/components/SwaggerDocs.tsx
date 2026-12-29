@@ -28,6 +28,7 @@ declare global {
 }
 
 export default function SwaggerDocs() {
+  const sectionRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -51,13 +52,8 @@ export default function SwaggerDocs() {
       filterInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
-    if (next) {
-      setTimeout(() => {
-        const section = root.querySelector(
-          `[id^="operations-tag-${next.replace(/\s+/g, "_")}"]`
-        );
-        (section ?? root).scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
+    if (next && sectionRef.current) {
+      sectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
@@ -83,7 +79,7 @@ export default function SwaggerDocs() {
         filter: true,
         tryItOutEnabled: true,
         displayRequestDuration: true,
-        defaultModelsExpandDepth: 1,
+        defaultModelsExpandDepth: -1,
         persistAuthorization: false,
         requestInterceptor: (req) => {
           if (req.url.startsWith(window.location.origin) || req.url.startsWith("/")) {
@@ -146,7 +142,7 @@ export default function SwaggerDocs() {
       />
 
       {/* Clickable Category Filter Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+      <div ref={sectionRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs scroll-mt-20">
         {[
           { label: "System", tag: "System", count: "2 routes" },
           { label: "Mutual Funds", tag: "Mutual Funds", count: "2 routes" },
@@ -202,7 +198,9 @@ export default function SwaggerDocs() {
         )}
         <div
           ref={containerRef}
-          className={`valarchix-swagger px-3 py-4 sm:px-6 sm:py-6 ${status === "loading" ? "hidden" : ""}`}
+          className={`valarchix-swagger px-3 py-4 sm:px-6 sm:py-6 ${
+            activeTag ? "valarchix-swagger-filtered" : ""
+          } ${status === "loading" ? "hidden" : ""}`}
         />
       </section>
 
@@ -224,6 +222,16 @@ export default function SwaggerDocs() {
         .valarchix-swagger .swagger-ui .wrapper {
           padding: 0;
           max-width: 100%;
+        }
+
+        /* Compact filtered view: jump endpoints right below the category pills */
+        .valarchix-swagger-filtered .swagger-ui .info,
+        .valarchix-swagger-filtered .swagger-ui .filter-container {
+          display: none !important;
+        }
+        .valarchix-swagger-filtered .swagger-ui .scheme-container {
+          padding: 10px 14px;
+          margin-bottom: 12px;
         }
 
         /* Info Header */
