@@ -77,12 +77,22 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
     return () => clearInterval(timer);
   }, [isLocked]);
 
-  // Read active theme on client
+  // Read active theme on client and ensure <html> carries .dark or .light so Tailwind & tokens stay synced
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const active = document.documentElement.classList.contains("light") ? "light" : "dark";
+    if (typeof window === "undefined") return;
+    const syncTheme = () => {
+      const saved = localStorage.getItem("theme");
+      const isLight =
+        saved === "light" ||
+        (saved !== "dark" && document.documentElement.classList.contains("light"));
+      const active: "light" | "dark" = isLight ? "light" : "dark";
       setCurrentTheme(active);
-    }
+      document.documentElement.classList.toggle("light", active === "light");
+      document.documentElement.classList.toggle("dark", active === "dark");
+    };
+    syncTheme();
+    window.addEventListener("valarchix_theme_changed", syncTheme);
+    return () => window.removeEventListener("valarchix_theme_changed", syncTheme);
   }, []);
 
   const handleToggleTheme = useCallback(() => {
@@ -319,17 +329,17 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
     const displayName = getPrimaryFirstName(rawName);
 
     return (
-      <div className="fixed inset-0 z-[99999] bg-slate-50/95 dark:bg-[#020817]/95 backdrop-blur-2xl flex flex-col items-center justify-start sm:justify-center p-4 py-8 sm:py-6 min-h-[100dvh] overflow-y-auto transition-colors duration-200">
+      <div className="fixed inset-0 z-[99999] bg-navy-bg/95 backdrop-blur-2xl flex flex-col items-center justify-start sm:justify-center p-4 py-8 sm:py-6 min-h-[100dvh] overflow-y-auto transition-colors duration-200">
         {/* Top-Right Theme Toggle */}
         <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
           <button
             type="button"
             onClick={handleToggleTheme}
-            className="p-2.5 rounded-full bg-white/80 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 shadow-md backdrop-blur-md transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+            className="p-2.5 rounded-full bg-navy-card hover:bg-navy-light border border-border-navy text-heading shadow-md backdrop-blur-md transition-all cursor-pointer active:scale-95 flex items-center justify-center"
             title={`Switch to ${currentTheme === "dark" ? "Light" : "Dark"} mode`}
             aria-label="Toggle theme"
           >
-            {currentTheme === "dark" ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-slate-700" />}
+            {currentTheme === "dark" ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-heading" />}
           </button>
         </div>
 
@@ -337,11 +347,11 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
         <div className="absolute top-1/4 -left-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute bottom-1/4 -right-20 w-80 h-80 bg-teal-500/10 rounded-full blur-[100px] pointer-events-none" />
 
-        {/* Security Vault Card Container - Flawless Light & Dark adaptive */}
-        <div className="relative z-10 w-full max-w-sm mx-auto my-auto bg-white dark:bg-[#0c1322] border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-8 shadow-2xl text-center flex flex-col items-center space-y-3.5 sm:space-y-4 transition-colors duration-200">
+        {/* Security Vault Card Container - synced via ValarchiX theme tokens */}
+        <div className="relative z-10 w-full max-w-sm mx-auto my-auto bg-navy-card border border-border-navy rounded-3xl p-5 sm:p-8 shadow-2xl text-center flex flex-col items-center space-y-3.5 sm:space-y-4 transition-colors duration-200">
           {/* ValarchiX Official Security Emblem */}
           <div className="relative">
-            <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-[#060b17] border border-emerald-500/40 p-2.5 shadow-xl shadow-emerald-500/10 flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-navy-bg border border-emerald/40 p-2.5 shadow-xl shadow-emerald-500/10 flex items-center justify-center">
               <img
                 src="/logo.svg"
                 alt="ValarchiX"
@@ -350,24 +360,24 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
             </div>
             <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white dark:border-[#0c1322]"></span>
+              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-navy-card"></span>
             </span>
           </div>
 
           {/* User Name & Instruction */}
           <div className="space-y-1.5 pt-0.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald/10 border border-emerald/25 text-[11px] font-bold text-emerald">
               <ShieldCheck size={13} />
               <span>ValarchiX Vault Protection</span>
             </div>
             <div
               role="heading"
               aria-level={1}
-              className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"
+              className="text-xl sm:text-2xl font-black text-heading tracking-tight"
             >
               Welcome Back, {displayName} 👋
             </div>
-            <p className="text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="text-xs font-medium leading-relaxed text-muted-grey">
               Enter your 4-digit PIN to securely unlock your financial workspace
             </p>
           </div>
@@ -388,7 +398,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
                       ? "w-4 h-4 rounded-full bg-emerald-500 border border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.8)] scale-110"
                       : filled
                       ? "w-4 h-4 rounded-full bg-emerald-500 border border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.6)] scale-110"
-                      : "w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800/80"
+                      : "w-3.5 h-3.5 rounded-full border border-border-navy bg-navy-light"
                   }`}
                 />
               );
@@ -398,7 +408,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
           {/* Error Message Pill */}
           <div className="min-h-[22px] flex items-center justify-center">
             {errorMsg && (
-              <div className="text-[12px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-0.5 rounded-full animate-fadeIn max-w-[280px]">
+              <div className="text-[12px] font-bold text-rose-500 bg-rose-500/10 border border-rose-500/25 px-3 py-0.5 rounded-full animate-fadeIn max-w-[280px]">
                 {errorMsg}
               </div>
             )}
@@ -411,13 +421,13 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
                 key={item.num}
                 type="button"
                 onClick={() => handleDigitClick(item.num)}
-                className="h-13 sm:h-14 rounded-2xl bg-slate-100/90 hover:bg-slate-200 active:bg-emerald-500/15 border border-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] dark:active:bg-emerald-500/20 dark:border-white/10 transition-all flex flex-col items-center justify-center cursor-pointer shadow-sm active:scale-95 select-none"
+                className="h-13 sm:h-14 rounded-2xl bg-navy-light/70 hover:bg-navy-light active:bg-emerald/15 border border-border-navy transition-all flex flex-col items-center justify-center cursor-pointer shadow-sm active:scale-95 select-none"
               >
-                <span className="text-xl font-bold tracking-tight leading-none text-slate-900 dark:text-white pointer-events-none">
+                <span className="text-xl font-bold tracking-tight leading-none text-heading pointer-events-none">
                   {item.num}
                 </span>
                 {item.sub && (
-                  <span className="text-[9px] font-semibold tracking-widest uppercase mt-0.5 leading-none text-slate-500 dark:text-slate-400 pointer-events-none">
+                  <span className="text-[9px] font-semibold tracking-widest uppercase mt-0.5 leading-none text-muted-grey pointer-events-none">
                     {item.sub}
                   </span>
                 )}
@@ -425,7 +435,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
             ))}
 
             {/* Row 4: Biometric/Vault indicator */}
-            <div className="h-13 sm:h-14 flex items-center justify-center text-slate-400 dark:text-slate-500 rounded-2xl pointer-events-none">
+            <div className="h-13 sm:h-14 flex items-center justify-center text-muted-grey/60 rounded-2xl pointer-events-none">
               <Lock size={18} />
             </div>
 
@@ -433,12 +443,12 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
             <button
               type="button"
               onClick={() => handleDigitClick("0")}
-              className="h-13 sm:h-14 rounded-2xl bg-slate-100/90 hover:bg-slate-200 active:bg-emerald-500/15 border border-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] dark:active:bg-emerald-500/20 dark:border-white/10 transition-all flex flex-col items-center justify-center cursor-pointer shadow-sm active:scale-95 select-none"
+              className="h-13 sm:h-14 rounded-2xl bg-navy-light/70 hover:bg-navy-light active:bg-emerald/15 border border-border-navy transition-all flex flex-col items-center justify-center cursor-pointer shadow-sm active:scale-95 select-none"
             >
-              <span className="text-xl font-bold tracking-tight leading-none text-slate-900 dark:text-white pointer-events-none">
+              <span className="text-xl font-bold tracking-tight leading-none text-heading pointer-events-none">
                 0
               </span>
-              <span className="text-[9px] font-semibold tracking-widest uppercase mt-0.5 leading-none text-slate-500 dark:text-slate-400 pointer-events-none">
+              <span className="text-[9px] font-semibold tracking-widest uppercase mt-0.5 leading-none text-muted-grey pointer-events-none">
                 +
               </span>
             </button>
@@ -447,7 +457,7 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
             <button
               type="button"
               onClick={handleDelete}
-              className="h-13 sm:h-14 rounded-2xl bg-slate-100/90 hover:bg-rose-50 active:scale-95 border border-slate-200/80 text-slate-700 hover:text-rose-600 dark:bg-white/[0.06] dark:hover:bg-rose-500/20 dark:border-white/10 dark:text-slate-300 dark:hover:text-rose-400 transition-all flex items-center justify-center cursor-pointer shadow-sm select-none"
+              className="h-13 sm:h-14 rounded-2xl bg-navy-light/70 hover:bg-rose-500/15 active:scale-95 border border-border-navy text-heading hover:text-rose-500 transition-all flex items-center justify-center cursor-pointer shadow-sm select-none"
               title="Delete digit"
             >
               <Delete size={20} className="pointer-events-none" />
@@ -455,12 +465,12 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
           </div>
 
           {/* Secure Reset Row */}
-          <div className="pt-2 w-full flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-2 w-full flex items-center justify-center text-xs text-muted-grey">
             <span>Forgot PIN?</span>
             <button
               type="button"
               onClick={handleSignOutToReset}
-              className="ml-1.5 text-rose-600 dark:text-rose-400 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1"
+              className="ml-1.5 text-rose-500 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1"
             >
               <LogOut size={12} className="pointer-events-none" />
               <span>Sign out to reset</span>
