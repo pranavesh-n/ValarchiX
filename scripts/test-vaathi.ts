@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { selectRelevantTools, isBrokenStubOpenUI } from "../src/lib/vaathi/agent";
-import { evaluatePreLLMGuardrail } from "../src/lib/vaathi/guardrails";
+import { evaluatePreLLMGuardrail, sanitizeVaathiOutput } from "../src/lib/vaathi/guardrails";
 import { goalPlanner } from "../src/lib/vaathi/tools";
 import { formatToolResultToOpenUI } from "../src/lib/vaathi/openui-formatter";
 import { getVaathiOpenUISystemPrompt } from "../src/lib/vaathi/system-prompt";
@@ -127,6 +127,15 @@ async function run() {
   const proofTools = selectRelevantTools([{ role: "user", content: "What is the latest PPF interest rate with proof?" }]);
   assert(proofTools.some((t) => t.name === "webSearch"), "should bind webSearch for live rate query");
   assert(proofTools.some((t) => t.name === "extractPageProof"), "should bind extractPageProof for proof query");
+
+  // 8. Readable plain-text formula sanitizer (no raw LaTeX leaks)
+  const latexRule = sanitizeVaathiOutput(
+    "[ \\text{Years to double} \\approx \\frac{72}{\\text{annual \\% return}} ]\n" +
+      "Solving ( (1+r)^n = 2 ) gives ( n \\approx \\frac{0.693}{r} )."
+  );
+  assert(!latexRule.includes("\\text") && !latexRule.includes("\\frac") && !latexRule.includes("\\approx"));
+  assert(latexRule.includes("Years to double ≈ 72 ÷ annual % return"), `unexpected output: ${latexRule}`);
+  assert(latexRule.includes("n ≈ 0.693 ÷ r"), `unexpected output: ${latexRule}`);
 
   console.log("✅ ALL VAATHI AI CHECKS PASSED");
 }

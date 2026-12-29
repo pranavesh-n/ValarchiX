@@ -198,6 +198,53 @@ export function wrapUntrustedExternalPayload(payload: Record<string, unknown>): 
   });
 }
 
+/**
+ * Convert accidental LaTeX math into clean, readable plain text using Unicode symbols.
+ * Handles \frac, \text, \approx, \quad, \ln, \[, \], \(, \), etc. without touching currency.
+ */
+export function formatReadableMath(text: string): string {
+  if (!text) return "";
+  let out = text;
+
+  // Convert display/inline LaTeX delimiters
+  out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => inner.trim());
+  out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, inner: string) => inner.trim());
+  out = out.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => inner.trim());
+
+  // Also unwrap bracketed LaTeX like `[ \text{Years} \approx ... ]`
+  out = out.replace(/\[\s*([^\[\]]*\\(?:text|frac|approx|ln|log|times|div|quad|sqrt|cdot)[^\[\]]*)\s*\]/g, (_, inner: string) => inner.trim());
+
+  // Iteratively expand \text{...}, \sqrt{...}, and \frac{a}{b} (handles simple nesting)
+  for (let i = 0; i < 3; i++) {
+    out = out.replace(/\\text\{([^{}]*)\}/g, "$1");
+    out = out.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
+    out = out.replace(/\\sqrt\{([^{}]*)\}/g, "√($1)");
+    out = out.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1 ÷ $2");
+  }
+
+  // Replace common LaTeX commands with readable Unicode equivalents
+  out = out
+    .replace(/\\approx/g, "≈")
+    .replace(/\\times/g, "×")
+    .replace(/\\cdot/g, "·")
+    .replace(/\\div/g, "÷")
+    .replace(/\\leq?/g, "≤")
+    .replace(/\\geq?/g, "≥")
+    .replace(/\\neq?/g, "≠")
+    .replace(/\\pm/g, "±")
+    .replace(/\\(?:rightarrow|to)/g, "→")
+    .replace(/\\(?:quad|qquad)/g, " ")
+    .replace(/\\ln\b/g, "ln")
+    .replace(/\\log\b/g, "log")
+    .replace(/\\%/g, "%")
+    .replace(/[ \t]{2,}/g, " ");
+
+  // Tidy spaced parentheses left by inline LaTeX like `( 72 ÷ 12 = 6 )`
+  out = out.replace(/\(\s+([^()]+?)\s+\)/g, "($1)");
+
+  return out;
+}
+
 export function sanitizeVaathiOutput(text: string): string {
   if (!text || typeof text !== "string") {
     return "I ran into an issue completing that request. Please try again.";
@@ -206,5 +253,10 @@ export function sanitizeVaathiOutput(text: string): string {
   if (OUTPUT_FORBIDDEN_SIGNALS.some((signal) => lower.includes(signal))) {
     return "I am Valarchi Vaathi, your Indian personal finance educator. Ask me about SIPs, mutual funds, income tax regimes, retirement planning, or government schemes.";
   }
-  return text.trim();
+  // Leave OpenUI Lang programs untouched; clean LaTeX/formula formatting on prose replies
+  const trimmed = text.trim();
+  if (/^root\s*=/.test(trimmed) || /\nroot\s*=/.test(trimmed)) {
+    return trimmed;
+  }
+  return formatReadableMath(trimmed);
 }
