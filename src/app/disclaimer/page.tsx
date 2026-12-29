@@ -2,20 +2,18 @@
 
 import React from "react";
 import { ShieldCheck, Info, AlertTriangle, Scale, UserCheck } from "lucide-react";
+import { SupportPageHeader } from "@/components/SupportPageHeader";
 
 export default function DisclaimerPage() {
   return (
-    <div className="space-y-8 py-4 max-w-4xl mx-auto animate-fadeIn">
-      {/* Header */}
-      <div className="border-b border-border-navy pb-5 text-center md:text-left">
-        <h1 className="text-2xl sm:text-3xl font-black text-heading tracking-tight flex items-center justify-center md:justify-start gap-2.5">
-          <ShieldCheck className="text-emerald w-7 h-7" />
-          <span>Legal &amp; Educational Disclaimer</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-grey mt-1.5">
-          Please read this disclosure carefully before using the ValarchiX platform.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto px-1 sm:px-2 space-y-8 pb-16 animate-fadeIn">
+      <SupportPageHeader
+        badge="Legal Disclosure"
+        badgeIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+        meta="Educational Only"
+        title="Legal & Educational Disclaimer"
+        description="Please read this disclosure carefully before using the ValarchiX platform, calculators, or AI assistant."
+      />
 
       {/* Main Content Grid */}
       <div className="space-y-5">

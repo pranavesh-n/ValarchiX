@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { SupportPageHeader } from "@/components/SupportPageHeader";
 import {
   ShieldCheck,
   HeartPulse,
@@ -22,8 +23,15 @@ import {
 
 export default function AboutPage() {
   return (
-    <div className="space-y-8 sm:space-y-12 animate-fadeIn pb-12">
-      
+    <div className="max-w-5xl mx-auto px-1 sm:px-2 space-y-8 sm:space-y-10 animate-fadeIn pb-16">
+      <SupportPageHeader
+        badge="The ValarchiX Mission"
+        badgeIcon={<Sparkles className="w-3.5 h-3.5" />}
+        meta="Zero-Commission Platform"
+        title="About ValarchiX"
+        description="First-principles financial intelligence for India. We don't tell what to pick, we tell how to pick."
+      />
+
       {/* Hero Banner */}
       <section className="bg-navy-card border border-border-navy rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl relative overflow-hidden text-center space-y-4">
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -55,7 +63,7 @@ export default function AboutPage() {
             className="bg-navy-bg hover:bg-navy-light text-heading border border-border-navy font-bold text-xs sm:text-sm px-6 py-3 rounded-2xl transition flex items-center gap-2 cursor-pointer"
           >
             <GraduationCap size={16} className="text-emerald" />
-            <span>Meet Valarchi Vaathi 🎓</span>
+            <span>Meet Valarchi Vaathi</span>
           </Link>
         </div>
       </section>

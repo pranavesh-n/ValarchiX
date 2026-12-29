@@ -8,7 +8,9 @@ import {
   Cookie,
   UserCheck,
   Mail,
+  Calendar,
 } from "lucide-react";
+import { SupportPageHeader } from "@/components/SupportPageHeader";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | ValarchiX",
@@ -21,18 +23,15 @@ const CONTACT_EMAIL = "pranaveshnandakumar@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <div className="space-y-8 py-4 max-w-4xl mx-auto animate-fadeIn">
-      {/* Header */}
-      <div className="border-b border-border-navy pb-5 text-center md:text-left">
-        <h1 className="text-2xl sm:text-3xl font-black text-heading tracking-tight flex items-center justify-center md:justify-start gap-2.5">
-          <ShieldCheck className="text-emerald w-7 h-7" />
-          <span>Privacy Policy</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-grey mt-1.5">
-          Last updated: {LAST_UPDATED} &middot; Applies to{" "}
-          <span className="text-heading font-semibold">valarchix.vercel.app</span>
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto px-1 sm:px-2 space-y-8 pb-16 animate-fadeIn">
+      <SupportPageHeader
+        badge="Privacy & Security"
+        badgeIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+        meta={`Last updated: ${LAST_UPDATED}`}
+        metaIcon={<Calendar className="w-3.5 h-3.5" />}
+        title="Privacy Policy"
+        description="How ValarchiX handles your Google account information, encrypted financial data, cookies, and privacy rights on valarchix.vercel.app."
+      />
 
       {/* Summary Banner */}
       <div className="p-5 sm:p-6 card-stat-emerald rounded-2xl space-y-2.5 border">

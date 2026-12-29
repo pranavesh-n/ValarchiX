@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Code2 } from "lucide-react";
+import { SupportPageHeader } from "@/components/SupportPageHeader";
 
 const SWAGGER_VERSION = "5.17.14";
 const SWAGGER_CSS_URL = `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_VERSION}/swagger-ui.css`;
@@ -96,39 +96,44 @@ export default function SwaggerDocs() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      {/* Compact ValarchiX Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border-navy bg-navy-card px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border-navy bg-navy-bg px-2.5 py-1.5 text-xs font-semibold text-heading hover:border-emerald/60 transition-colors"
+    <div className="max-w-5xl mx-auto px-1 sm:px-2 space-y-6 pb-16 animate-fadeIn">
+      <SupportPageHeader
+        badge="OpenAPI 3.0.3"
+        badgeIcon={<Code2 className="w-3.5 h-3.5" />}
+        meta="v2.6.2 • 12 Endpoints"
+        title="ValarchiX API Reference"
+        description="Interactive documentation for live macro rates, AMFI mutual funds, portfolio parsing, Vaathi AI SSE streaming, authenticated Treg external intelligence APIs, and account endpoints."
+        action={
+          <a
+            href="/openapi.json"
+            download="valarchix-openapi.json"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:opacity-90 transition-opacity"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            App
-          </Link>
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-base font-bold tracking-tight text-heading sm:text-lg">
-              ValarchiX API Reference
-            </h1>
-            <span className="hidden rounded-full border border-emerald/40 bg-emerald/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald sm:inline-block">
-              v2.6.2
-            </span>
-            <span className="hidden rounded-full border border-border-navy bg-navy-bg px-2.5 py-0.5 font-mono text-xs font-medium text-muted-grey md:inline-block">
-              OpenAPI 3.0.3
-            </span>
-          </div>
-        </div>
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">OpenAPI JSON</span>
+          </a>
+        }
+      />
 
-        <a
-          href="/openapi.json"
-          download="valarchix-openapi.json"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:opacity-90 transition-opacity"
-        >
-          <Download className="h-3.5 w-3.5" />
-          OpenAPI JSON
-        </a>
-      </header>
+      {/* Quick Category Summary */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        {[
+          { label: "System", count: "2 routes" },
+          { label: "Mutual Funds", count: "2 routes" },
+          { label: "Portfolio", count: "2 routes" },
+          { label: "AI Assistant", count: "1 stream" },
+          { label: "Intelligence", count: "4 routes" },
+          { label: "Account", count: "2 ops" },
+        ].map((g) => (
+          <div
+            key={g.label}
+            className="bg-navy-card border border-border-navy rounded-xl px-3 py-2.5 text-center"
+          >
+            <div className="font-bold text-heading truncate">{g.label}</div>
+            <div className="text-[11px] text-muted-grey">{g.count}</div>
+          </div>
+        ))}
+      </div>
 
       {/* Theme-Aware Swagger UI Container */}
       <section className="rounded-xl border border-border-navy bg-navy-card overflow-hidden">
