@@ -4,6 +4,8 @@
  * and optional environment variable overrides (no silent hardcoding).
  */
 
+import { isTregConfigured, tregWebSearch, type ProofSource } from "./treg";
+
 const WORLD_BANK_INDIA_CPI_URL =
   "https://api.worldbank.org/v2/country/IND/indicator/FP.CPI.TOTL.ZG?format=json&per_page=5";
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -14,6 +16,8 @@ export interface LiveRates {
   inflationRate: number;
   equityPostTaxReturn: number;
   inflationSource: "live" | "env" | "fallback";
+  tregConfigured: boolean;
+  proofs?: ProofSource[];
   sources: {
     inflationRate: "live" | "env" | "fallback";
     repoRate: "env" | "fallback";
@@ -22,6 +26,8 @@ export interface LiveRates {
   };
   lastUpdated: string;
 }
+
+let cachedProofs: { items: ProofSource[]; fetchedAt: number } | null = null;
 
 let cachedInflation: { value: number; fetchedAt: number } | null = null;
 
@@ -67,11 +73,27 @@ async function fetchWorldBankInflation(): Promise<{
   return { value: 6.0, source: "fallback" };
 }
 
-export async function getLiveRates(): Promise<LiveRates> {
+async function fetchMacroProofs(): Promise<ProofSource[]> {
+  if (!isTregConfigured()) return [];
+  if (cachedProofs && Date.now() - cachedProofs.fetchedAt < CACHE_TTL_MS) {
+    return cachedProofs.items;
+  }
+  const res = await tregWebSearch("India RBI repo rate CPI inflation 10Y G-Sec yield latest", {
+    limit: 3,
+  });
+  if (res.results.length > 0) {
+    cachedProofs = { items: res.results, fetchedAt: Date.now() };
+  }
+  return res.results;
+}
+
+export async function getLiveRates(options: { includeProofs?: boolean } = {}): Promise<LiveRates> {
   const inflation = await fetchWorldBankInflation();
   const envRepo = parseEnvRate("RBI_REPO_RATE");
   const envBond = parseEnvRate("INDIA_10Y_BOND_YIELD");
   const envEquity = parseEnvRate("EQUITY_POST_TAX_RETURN");
+  const tregConfigured = isTregConfigured();
+  const proofs = options.includeProofs && tregConfigured ? await fetchMacroProofs() : undefined;
 
   return {
     repoRate: envRepo ?? 6.5,
@@ -79,6 +101,8 @@ export async function getLiveRates(): Promise<LiveRates> {
     inflationRate: inflation.value,
     equityPostTaxReturn: envEquity ?? 10.0,
     inflationSource: inflation.source,
+    tregConfigured,
+    ...(proofs && proofs.length > 0 ? { proofs } : {}),
     sources: {
       inflationRate: inflation.source,
       repoRate: envRepo !== null ? "env" : "fallback",

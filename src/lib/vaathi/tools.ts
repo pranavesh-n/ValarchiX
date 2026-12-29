@@ -1,5 +1,8 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
+import { tregWebExtract } from "@/lib/api/treg";
+import { intelligenceService } from "@/lib/intelligence";
+import { sanitizeExternalSnippet, wrapUntrustedExternalPayload } from "./guardrails";
 
 function calcSipFV(monthly: number, monthlyRate: number, months: number): number {
   if (months <= 0 || monthly <= 0) return 0;
@@ -1034,7 +1037,146 @@ export const creditCardPayoffCalc = tool(
   }
 );
 
-/** All 25+ tools exported as an array for the agent */
+/** Web Search Proof Tool (via M3 IntelligenceService, strict free-tier-only) */
+export const webSearchTool = tool(
+  async ({ query, limit = 4 }) => {
+    const safeLimit = Math.min(Math.max(1, limit), 5);
+    const res = await intelligenceService.searchWeb({ query, limit: safeLimit, consumer: "vaathi" });
+    const sources = res.items.slice(0, safeLimit).map((item) => ({
+      title: sanitizeExternalSnippet(item.title, 120),
+      url: item.url || "",
+      snippet: sanitizeExternalSnippet(item.summary, 240),
+      ...(item.publishedAt ? { publishedDate: item.publishedAt } : {}),
+    }));
+
+    return wrapUntrustedExternalPayload({
+      configured:
+        res.error?.code !== "provider_unavailable" &&
+        res.error?.code !== "unconfigured" &&
+        res.error?.code !== "disabled",
+      status: res.status,
+      query,
+      provider: res.servedBy || res.provider,
+      freshness: res.freshness,
+      cacheAgeMs: res.cacheAgeMs,
+      validationStatus: res.validationStatus,
+      verificationStatus: res.verificationStatus ?? "none",
+      sources,
+      error: res.error?.message,
+      note:
+        sources.length > 0
+          ? res.freshness === "stale"
+            ? "Cached result nearing expiry; tell user data may be outdated and cite exact URLs."
+            : "Cite these exact source URLs and distinguish retrieved facts from interpretation."
+          : res.error?.message || "No web results returned.",
+    });
+  },
+  {
+    name: "webSearch",
+    description:
+      "Search the live web (free tier via Treg) for current Indian finance rates, tax rules, Budget updates, CPI inflation, RBI repo rate, PPF/EPF/SSY/FD/loan rates, and market info with source URLs.",
+    schema: z.object({
+      query: z.string().min(2).max(240).describe("Focused search query (include 'India' and year/FY when relevant)"),
+      limit: z.number().int().min(1).max(5).optional().describe("Max sources (1-5, default 4)"),
+    }),
+  }
+);
+
+/** Company Identification Tool (via M3 IntelligenceService, free-tier endpoint) */
+export const identifyCompanyTool = tool(
+  async ({ name, domain }) => {
+    if (!name && !domain) {
+      return wrapUntrustedExternalPayload({
+        status: "error",
+        companies: [],
+        error: "Provide a company name or domain.",
+      });
+    }
+    const res = await intelligenceService.identifyCompany({ name, domain, consumer: "vaathi" });
+    const companies = res.items.slice(0, 5).map((item) => ({
+      name: sanitizeExternalSnippet(item.title, 120),
+      summary: sanitizeExternalSnippet(item.summary, 220),
+      ...(item.url ? { url: item.url } : {}),
+      ...(item.metadata ? { metadata: item.metadata } : {}),
+    }));
+
+    return wrapUntrustedExternalPayload({
+      status: res.status,
+      provider: res.servedBy || res.provider,
+      freshness: res.freshness,
+      cacheAgeMs: res.cacheAgeMs,
+      validationStatus: res.validationStatus,
+      verificationStatus: res.verificationStatus ?? "none",
+      companies,
+      sources: res.sources.slice(0, 5),
+      error: res.error?.message,
+    });
+  },
+  {
+    name: "identifyCompany",
+    description:
+      "Identify basic public company profile metadata (name, website domain, industry) using the free Treg company identification endpoint. Not a stock-recommendation tool.",
+    schema: z.object({
+      name: z.string().min(1).max(120).optional().describe("Company name (e.g., 'HDFC Bank')"),
+      domain: z.string().min(3).max(120).optional().describe("Company domain (e.g., 'hdfcbank.com')"),
+    }),
+  }
+);
+
+/** Industry Resolution Tool (via M3 IntelligenceService, free-tier endpoint) */
+export const resolveIndustryTool = tool(
+  async ({ query }) => {
+    const res = await intelligenceService.resolveIndustry({ query, consumer: "vaathi" });
+    const industries = res.items.slice(0, 6).map((item) => ({
+      name: sanitizeExternalSnippet(item.title, 120),
+      summary: sanitizeExternalSnippet(item.summary, 140),
+      ...(item.metadata ? { metadata: item.metadata } : {}),
+    }));
+
+    return wrapUntrustedExternalPayload({
+      status: res.status,
+      provider: res.servedBy || res.provider,
+      freshness: res.freshness,
+      cacheAgeMs: res.cacheAgeMs,
+      validationStatus: res.validationStatus,
+      industries,
+      error: res.error?.message,
+    });
+  },
+  {
+    name: "resolveIndustry",
+    description:
+      "Resolve a free-text industry term into ranked industry names and classification codes using the free Treg endpoint.",
+    schema: z.object({
+      query: z.string().min(2).max(120).describe("Industry term (e.g., 'asset management', 'fintech')"),
+    }),
+  }
+);
+
+/** Page Proof Extraction Tool (blocked by default in TREG_FREE_ONLY=true mode — no paid fallback) */
+export const extractPageProofTool = tool(
+  async ({ url }) => {
+    const res = await tregWebExtract(url);
+    return wrapUntrustedExternalPayload({
+      configured: res.configured,
+      url: res.url,
+      title: res.title ? sanitizeExternalSnippet(res.title, 140) : undefined,
+      provider: res.provider,
+      content: sanitizeExternalSnippet(res.content, 1200),
+      error: res.error,
+    });
+  },
+  {
+    name: "extractPageProof",
+    description:
+      "Extract text from a specific public URL to verify primary-source figures. Unavailable in strict free-only mode (returns a clean explanation without calling paid endpoints).",
+    schema: z.object({
+      url: z.string().url().max(500).describe("Full public https:// or http:// URL"),
+    }),
+  }
+);
+
+/** All tools exported as an array for the agent */
 export const vaathiTools = [
   sipCalculator,
   lumpsumCalculator,
@@ -1060,6 +1202,10 @@ export const vaathiTools = [
   netWorthCalc,
   hlvCalc,
   gratuityCalc,
-  creditCardPayoffCalc
+  creditCardPayoffCalc,
+  webSearchTool,
+  identifyCompanyTool,
+  resolveIndustryTool,
+  extractPageProofTool,
 ];
 

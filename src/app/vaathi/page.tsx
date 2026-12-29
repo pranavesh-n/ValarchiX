@@ -12,6 +12,8 @@ import {
   Calculator,
   RefreshCw,
   Trash2,
+  ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 
 const vaathiDarkTheme = createTheme({
@@ -45,10 +47,20 @@ function isOpenUIProgram(text: string): boolean {
   );
 }
 
+interface ProofSource {
+  title: string;
+  url: string;
+  snippet: string;
+  publishedDate?: string;
+  provider?: string;
+}
+
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
+  reasoning?: string;
+  sources?: ProofSource[];
   toolsUsed?: string[];
   timestamp: number;
 }
@@ -88,6 +100,10 @@ const TOOL_LABELS: Record<string, string> = {
   hlvCalc: "Term Cover / HLV",
   gratuityCalc: "Gratuity Calculator",
   creditCardPayoffCalc: "Credit Card Payoff",
+  webSearch: "Live Web Proof",
+  identifyCompany: "Company Research",
+  resolveIndustry: "Industry Lookup",
+  extractPageProof: "Source Verification",
 };
 
 export default function VaathiPage() {
@@ -190,6 +206,7 @@ export default function VaathiPage() {
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let toolsUsed: string[] = [];
+      let sources: ProofSource[] = [];
 
       if (reader) {
         let streamBuffer = "";
@@ -207,7 +224,13 @@ export default function VaathiPage() {
               const jsonStr = line.slice(6).trim();
               if (!jsonStr) continue;
 
-              let data: { type?: string; content?: string; tools?: string[]; error?: string };
+              let data: {
+                type?: string;
+                content?: string;
+                tools?: string[];
+                sources?: ProofSource[];
+                error?: string;
+              };
               try {
                 data = JSON.parse(jsonStr);
               } catch {
@@ -221,6 +244,15 @@ export default function VaathiPage() {
                     m.id === assistantId ? { ...m, content: m.content + chunk } : m
                   )
                 );
+              } else if (data.type === "reasoning" && data.content) {
+                const reasoningText = data.content;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId ? { ...m, reasoning: reasoningText } : m
+                  )
+                );
+              } else if (data.type === "sources" && Array.isArray(data.sources)) {
+                sources = data.sources;
               } else if (data.type === "tools_used" && Array.isArray(data.tools)) {
                 toolsUsed = data.tools;
               } else if (data.type === "error") {
@@ -231,11 +263,18 @@ export default function VaathiPage() {
         }
       }
 
-      if (toolsUsed.length > 0) {
+      if (toolsUsed.length > 0 || sources.length > 0) {
         const finalTools = toolsUsed;
+        const finalSources = sources;
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === assistantId ? { ...m, toolsUsed: finalTools } : m
+            m.id === assistantId
+              ? {
+                  ...m,
+                  ...(finalTools.length > 0 ? { toolsUsed: finalTools } : {}),
+                  ...(finalSources.length > 0 ? { sources: finalSources } : {}),
+                }
+              : m
           )
         );
       }
@@ -357,7 +396,7 @@ export default function VaathiPage() {
                 {msg.role === "assistant" && msg.content === "" && isStreaming ? (
                   <div className="flex items-center gap-2 text-emerald py-0.5">
                     <Sparkles className="w-4 h-4 animate-pulse" />
-                    <span className="text-xs font-semibold">Calculating &amp; preparing dashboard...</span>
+                    <span className="text-xs font-semibold">Reasoning &amp; verifying with live data...</span>
                   </div>
                 ) : msg.role === "user" ? (
                   <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -412,6 +451,45 @@ export default function VaathiPage() {
                     >
                       {msg.content}
                     </ReactMarkdown>
+                  </div>
+                )}
+
+                {msg.reasoning && (
+                  <div className="mt-3 pt-3 border-t border-border-navy/60">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald mb-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>Reasoning &amp; Assumptions</span>
+                    </div>
+                    <div className="prose dark:prose-invert max-w-none space-y-2 text-heading text-xs sm:text-sm leading-relaxed">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {msg.reasoning}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
+                )}
+
+                {msg.sources && msg.sources.length > 0 && (
+                  <div className="mt-2.5 pt-2 border-t border-border-navy/50">
+                    <p className="text-[11px] font-semibold text-muted-grey mb-1.5">
+                      Sources &amp; Proofs
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {msg.sources
+                        .filter((s) => s.url.startsWith("https://") || s.url.startsWith("http://"))
+                        .map((s) => (
+                          <a
+                            key={s.url}
+                            href={s.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={s.snippet || s.title}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-heading bg-navy-light/50 hover:bg-emerald/15 hover:text-emerald border border-border-navy rounded-full px-2.5 py-0.5 transition max-w-[260px]"
+                          >
+                            <span className="truncate">{s.title}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
+                          </a>
+                        ))}
+                    </div>
                   </div>
                 )}
 

@@ -15,7 +15,8 @@
     { "name": "System", "description": "API availability and dynamic macro benchmarks." },
     { "name": "Mutual Funds", "description": "Official AMFI scheme lookup, analytics, and screener." },
     { "name": "Portfolio", "description": "AMFI scheme directory and statement parser." },
-    { "name": "AI Assistant", "description": "Valarchi Vaathi educational chat stream." },
+    { "name": "AI Assistant", "description": "Valarchi Vaathi educational chat stream with reasoning and live web proof citations." },
+    { "name": "External Intelligence", "description": "Authenticated, free-tier-enforced Treg web search, company identification, industry resolution, and instance usage endpoints." },
     { "name": "Account", "description": "Authenticated user profile endpoints." }
   ],
   "components": {
@@ -56,7 +57,114 @@
           "inflationRate": { "type": "number", "example": 4.95 },
           "equityPostTaxReturn": { "type": "number", "example": 10.0 },
           "inflationSource": { "type": "string", "enum": ["live", "env", "fallback"] },
+          "tregConfigured": { "type": "boolean", "example": true },
+          "proofs": {
+            "type": "array",
+            "description": "Included when `?proofs=true` and Treg free-tier web search is configured.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": { "type": "string" },
+                "url": { "type": "string", "format": "uri" },
+                "snippet": { "type": "string" },
+                "publishedDate": { "type": "string" }
+              }
+            }
+          },
           "lastUpdated": { "type": "string", "example": "December 2026" }
+        }
+      },
+      "IntelligenceItem": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "publishedAt": { "type": "string" },
+          "metadata": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "IntelligenceSourceRef": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "publishedAt": { "type": "string" }
+        }
+      },
+      "IntelligenceResponse": {
+        "type": "object",
+        "properties": {
+          "provider": { "type": "string", "example": "treg" },
+          "endpoint": { "type": "string", "example": "treg.web.search:free" },
+          "category": { "type": "string", "enum": ["web", "company", "seo", "social"] },
+          "status": { "type": "string", "enum": ["ok", "error"] },
+          "validationStatus": { "type": "string", "enum": ["valid", "partial", "empty", "invalid"] },
+          "verificationStatus": { "type": "string", "enum": ["unverified_external", "none"] },
+          "freshness": { "type": "string", "enum": ["live", "cached", "stale", "unknown"] },
+          "cacheAgeMs": { "type": "integer", "example": 14200 },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/IntelligenceItem" } },
+          "sources": { "type": "array", "items": { "$ref": "#/components/schemas/IntelligenceSourceRef" } },
+          "retrievedAt": { "type": "string", "format": "date-time" },
+          "publishedAt": { "type": "string" },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "retryable": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "IntelligenceUsageResponse": {
+        "type": "object",
+        "properties": {
+          "trackingEnabled": { "type": "boolean", "example": true },
+          "scope": { "type": "string", "enum": ["in_memory_instance"] },
+          "note": { "type": "string" },
+          "quotaStatus": { "type": "string", "enum": ["ok", "hourly_exhausted", "daily_exhausted", "tracking_disabled"] },
+          "totalRequests": { "type": "integer" },
+          "cacheHits": { "type": "integer" },
+          "cacheMisses": { "type": "integer" },
+          "upstreamCalls": { "type": "integer" },
+          "upstreamSucceeded": { "type": "integer" },
+          "upstreamFailed": { "type": "integer" },
+          "rateLimitEvents": { "type": "integer" },
+          "quotaExhaustedEvents": { "type": "integer" },
+          "avgLatencyMs": { "type": "integer" },
+          "hourly": {
+            "type": "object",
+            "properties": {
+              "used": { "type": "integer" },
+              "limit": { "type": "integer", "example": 50 },
+              "remaining": { "type": "integer" },
+              "resetAt": { "type": "string", "format": "date-time" }
+            }
+          },
+          "daily": {
+            "type": "object",
+            "properties": {
+              "used": { "type": "integer" },
+              "limit": { "type": "integer", "example": 350 },
+              "remaining": { "type": "integer" },
+              "resetAt": { "type": "string", "format": "date-time" }
+            }
+          },
+          "byEndpoint": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "byCategory": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "byConsumer": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "cache": {
+            "type": "object",
+            "properties": {
+              "entries": { "type": "integer" },
+              "hits": { "type": "integer" },
+              "misses": { "type": "integer" },
+              "expirations": { "type": "integer" },
+              "invalidations": { "type": "integer" },
+              "hitRate": { "type": "number" }
+            }
+          }
         }
       },
       "SchemeSummary": {
@@ -136,7 +244,16 @@
       "get": {
         "tags": ["System"],
         "summary": "Get Live Macro Rates",
-        "description": "Returns live India CPI inflation (World Bank API) alongside RBI repo rate, 10Y G-Sec yield, and equity benchmark return.",
+        "description": "Returns live India CPI inflation (World Bank API) alongside RBI repo rate, 10Y G-Sec yield, equity benchmark return, and `tregConfigured`. Pass `?proofs=true` to attach free-tier web proof citations when Treg is configured.",
+        "parameters": [
+          {
+            "name": "proofs",
+            "in": "query",
+            "required": false,
+            "description": "Set to `true` to include Treg web search proof references when configured.",
+            "schema": { "type": "string", "enum": ["true"] }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Dynamic macro benchmark rates.",
@@ -316,7 +433,7 @@
       "post": {
         "tags": ["AI Assistant"],
         "summary": "Valarchi Vaathi Chat Stream",
-        "description": "Sends conversation messages and streams educational financial guidance as Server-Sent Events (`tools_used`, `content`, `done`).",
+        "description": "Sends conversation messages and streams educational financial guidance as Server-Sent Events (`tools_used`, `content`, `reasoning`, `sources`, `done`). Supports 25 deterministic calculators plus free-tier Treg tools (`webSearch`, `identifyCompany`, `resolveIndustry`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -363,6 +480,130 @@
           },
           "400": { "description": "Invalid chat request payload." },
           "429": { "description": "Rate limit exceeded (20 req / 60s)." }
+        }
+      }
+    },
+    "/api/intelligence/search": {
+      "post": {
+        "tags": ["External Intelligence"],
+        "summary": "Web Intelligence Search (Free Tier)",
+        "description": "Authenticated open-web search routed strictly through `treg.web.search:free` with Zod validation, category caching (10m TTL), and SSRF URL filtering.",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string", "minLength": 2, "maxLength": 240 },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 10 }
+                }
+              },
+              "example": { "query": "India RBI repo rate latest", "limit": 5 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized web intelligence results.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IntelligenceResponse" } } }
+          },
+          "400": { "description": "Invalid parameters or unknown fields." },
+          "401": { "description": "Authentication required." },
+          "403": { "description": "Blocked paid endpoint (`TREG_FREE_ONLY=true`)." },
+          "413": { "description": "Payload too large (max 4 KB)." },
+          "429": { "description": "Rate limit or hourly/daily quota cap exceeded (20 req / 60s)." },
+          "503": { "description": "Treg disabled or unconfigured." }
+        }
+      }
+    },
+    "/api/intelligence/company": {
+      "post": {
+        "tags": ["External Intelligence"],
+        "summary": "Identify Company Profile (Free Tier)",
+        "description": "Resolves public company identity metadata using `crustdata.companies.identify` (24h cache TTL). Provide at least one of `name`, `domain`, or `profileUrl`.",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "domain": { "type": "string", "minLength": 3, "maxLength": 120 },
+                  "profileUrl": { "type": "string", "format": "uri", "maxLength": 400 }
+                }
+              },
+              "example": { "domain": "hdfcbank.com" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized company identity results.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IntelligenceResponse" } } }
+          },
+          "400": { "description": "Invalid or missing company identifier." },
+          "401": { "description": "Authentication required." },
+          "413": { "description": "Payload too large (max 4 KB)." },
+          "429": { "description": "Rate limit or quota cap exceeded (20 req / 60s)." },
+          "503": { "description": "Treg disabled or unconfigured." }
+        }
+      }
+    },
+    "/api/intelligence/industry": {
+      "post": {
+        "tags": ["External Intelligence"],
+        "summary": "Resolve Industry Classification (Free Tier)",
+        "description": "Resolves free-text industry terms to ranked industry codes via `akta.companies.industry.resolve` (7d cache TTL).",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string", "minLength": 2, "maxLength": 120 }
+                }
+              },
+              "example": { "query": "asset management" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized industry classification results.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IntelligenceResponse" } } }
+          },
+          "400": { "description": "Invalid parameters." },
+          "401": { "description": "Authentication required." },
+          "413": { "description": "Payload too large (max 4 KB)." },
+          "429": { "description": "Rate limit or quota cap exceeded (30 req / 60s)." },
+          "503": { "description": "Treg disabled or unconfigured." }
+        }
+      }
+    },
+    "/api/intelligence/usage": {
+      "get": {
+        "tags": ["External Intelligence"],
+        "summary": "Get Intelligence Usage & Quota Snapshot",
+        "description": "Returns in-memory application-level usage counts, configured hourly (50) and daily (350) safety caps, cache statistics, and breakdowns by endpoint, category, and consumer (`vaathi`, `rest_api`, `internal`). Counters are per serverless instance and do not represent Treg's global account balance.",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Instance usage and cache snapshot.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IntelligenceUsageResponse" } } }
+          },
+          "401": { "description": "Authentication required." },
+          "429": { "description": "Rate limit exceeded (30 req / 60s)." }
         }
       }
     },

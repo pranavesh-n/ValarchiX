@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "ValarchiX API Documentation",
     description:
-      "Swagger UI reference for ValarchiX live macro rates, AMFI mutual funds, portfolio parsing, Vaathi AI chat, and profile APIs.",
+      "Swagger UI reference for ValarchiX live macro rates, AMFI mutual funds, portfolio parsing, Vaathi AI chat, external intelligence APIs, and profile APIs.",
     url: "https://valarchix.vercel.app/docs",
     siteName: "ValarchiX",
     type: "website",

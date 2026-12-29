@@ -7,6 +7,8 @@ import { vaathiTools } from "./tools";
 import { formatOptimizedMemory } from "./memory";
 import { formatToolResultToOpenUI } from "./openui-formatter";
 import { getLiveRates } from "@/lib/api/rates";
+import { dedupeSources, isTregConfigured, type ProofSource } from "@/lib/api/treg";
+import { logger } from "@/lib/logger";
 
 export const DEFAULT_GROQ_MODELS = [
   "openai/gpt-oss-120b",
@@ -83,7 +85,8 @@ export function getCandidateModels(env: NodeJS.ProcessEnv = process.env): string
   );
 }
 
-export const LLM_TIMEOUT_MS = 12_000;
+export const LLM_TIMEOUT_MS = 25_000;
+const MAX_REASONING_STEPS = 4;
 
 /**
  * Create the Valarchi Vaathi ReAct agent (used by scratch/diagnostic scripts).
@@ -121,6 +124,13 @@ export function createVaathiAgent(overrideModel?: string) {
     maxRetries: 0,
   });
   return createReactAgent({ llm: groqLlm, tools: vaathiTools });
+}
+
+export function isRateLimitError(err: unknown): boolean {
+  const anyErr = err as { status?: number; code?: string; message?: string };
+  if (anyErr?.status === 429) return true;
+  const msg = `${anyErr?.message || ""} ${anyErr?.code || ""} ${String(err)}`.toLowerCase();
+  return msg.includes("429") || msg.includes("rate limit") || msg.includes("rate_limit_exceeded") || msg.includes("tokens per minute");
 }
 
 export function isTransientOrUnavailable(err: unknown): boolean {
@@ -244,6 +254,42 @@ export function selectRelevantTools(messages: Array<{ role: string; content: str
     if (regex.test(recentUserText)) names.forEach((n) => matched.add(n));
   }
 
+  const isInternalOnlyQuery =
+    /\b(xirr|financial\s*dna|dna\s*score|portfolio\s+allocation|asset\s+allocation)\b/i.test(
+      recentUserText
+    );
+  const needsWebProof =
+    /\b(latest|current|today|live|verify|proof|source|cite|citation|official|rbi|repo|cpi|budget|2025|2026|2027|fy\s*\d{2}|tax\s*slab|ltcg|stcg|rule|law|act|circular|sebi|amfi|nsc|scss|fd\s*rate|loan\s*rate|interest\s*rate|news|change|updated?|market\s+info)\b/i.test(
+      recentUserText
+    );
+  const needsCompanyIntel =
+    /\b(company|profile|identify|research|competitor|domain|corporate|about\s+[a-z]+\.(?:com|in|org))\b/i.test(
+      recentUserText
+    );
+  const needsIndustryIntel =
+    /\b(industry|sector\s+code|classify|classification|fintech|asset\s+management|naics)\b/i.test(
+      recentUserText
+    );
+
+  // Do not invoke external Treg tools for pure internal math/XIRR/DNA/allocation queries
+  if (isInternalOnlyQuery && !needsWebProof && !needsCompanyIntel && !needsIndustryIntel) {
+    return vaathiTools.filter((t) => matched.has(t.name));
+  }
+
+  if (needsCompanyIntel) {
+    matched.add("identifyCompany");
+    matched.add("webSearch");
+  }
+  if (needsIndustryIntel) {
+    matched.add("resolveIndustry");
+  }
+  if (needsWebProof) {
+    matched.add("webSearch");
+    if (/\b(proof|verify|source|official|circular)\b/i.test(recentUserText)) {
+      matched.add("extractPageProof");
+    }
+  }
+
   if (matched.size > 0) {
     return vaathiTools.filter((t) => matched.has(t.name));
   }
@@ -308,7 +354,7 @@ function buildBaseLlm(overrideModel?: string) {
       model: groqModel,
       apiKey: groqApiKey,
       temperature: 0.3,
-      maxTokens: 4096,
+      maxTokens: 1024,
       maxRetries: 0,
     });
   }
@@ -316,34 +362,72 @@ function buildBaseLlm(overrideModel?: string) {
   throw new Error("No AI API key found. Please configure GROQ_API_KEY or GOOGLE_API_KEY.");
 }
 
+const NON_DASHBOARD_TOOLS = new Set(["webSearch", "identifyCompany", "resolveIndustry", "extractPageProof"]);
+
 export async function executeSinglePassVaathi(
   messages: Array<{ role: string; content: string }>,
   overrideModel?: string,
   timeoutMs: number = LLM_TIMEOUT_MS
-) {
+): Promise<{
+  content: string;
+  toolsUsed: string[];
+  reasoning?: string;
+  sources: ProofSource[];
+}> {
   const startTime = Date.now();
   const activeTools = selectRelevantTools(messages);
   const liveRates = await getLiveRates();
+  const tregConfigured = isTregConfigured();
   const baseLlm = buildBaseLlm(overrideModel);
   const llm = activeTools.length > 0 ? baseLlm.bindTools(activeTools) : baseLlm;
 
   // Token-Optimized Memory: Sliding Window (Last 6 Messages) + Entity State Extraction
-  const formatted = formatOptimizedMemory(messages, getVaathiOpenUISystemPrompt(liveRates), 6);
+  const conversation: BaseMessage[] = formatOptimizedMemory(
+    messages,
+    getVaathiOpenUISystemPrompt({ ...liveRates, tregConfigured }),
+    6
+  );
 
-  // Call 1: Reason & decide whether to call tools or answer directly
-  const remainingAfterRates = Math.max(2_000, timeoutMs - (Date.now() - startTime));
-  const response: any = await invokeWithTimeout(llm.invoke(formatted), remainingAfterRates);
+  const toolsMap = new Map<string, any>();
+  for (const t of vaathiTools) {
+    toolsMap.set(t.name, t);
+  }
 
   const toolsUsedNames: string[] = [];
   const openuiDashboards: string[] = [];
-  const toolMessages: ToolMessage[] = [];
+  const collectedSources: ProofSource[] = [];
+  let textContent = "";
 
-  if (response.tool_calls && response.tool_calls.length > 0) {
-    const toolsMap = new Map<string, any>();
-    for (const t of vaathiTools) {
-      toolsMap.set(t.name, t);
+  // Multi-step ReAct reasoning loop: verify facts with webSearch -> calculate -> synthesize with proofs
+  for (let step = 0; step < MAX_REASONING_STEPS; step++) {
+    const remainingMs = timeoutMs - (Date.now() - startTime);
+    if (remainingMs < 2_000) break;
+
+    let response: any;
+    try {
+      response = await invokeWithTimeout(llm.invoke(conversation), remainingMs);
+    } catch (stepErr) {
+      // Preserve verified calculator dashboards/sources if a later reasoning step hits 429/timeout
+      if (openuiDashboards.length > 0 || collectedSources.length > 0) {
+        logger.warn("vaathi_step_degraded", {
+          model: overrideModel,
+          step: step + 1,
+          rateLimited: isRateLimitError(stepErr),
+          hasDashboards: openuiDashboards.length > 0,
+          sourceCount: collectedSources.length,
+        });
+        break;
+      }
+      throw stepErr;
+    }
+    const stepText = extractTextContent(response.content);
+
+    if (!response.tool_calls || response.tool_calls.length === 0) {
+      textContent = stepText;
+      break;
     }
 
+    const toolMessages: ToolMessage[] = [];
     await Promise.all(
       response.tool_calls.map(async (tc: { id?: string; name: string; args?: Record<string, unknown> }) => {
         const targetTool = toolsMap.get(tc.name);
@@ -369,8 +453,23 @@ export async function executeSinglePassVaathi(
         try {
           const rawResultStr = await targetTool.invoke(safeArgs);
           const data = JSON.parse(rawResultStr);
-          toolsUsedNames.push(tc.name);
-          openuiDashboards.push(formatToolResultToOpenUI(tc.name, data, liveRates.inflationRate));
+          if (!toolsUsedNames.includes(tc.name)) {
+            toolsUsedNames.push(tc.name);
+          }
+
+          if ((tc.name === "webSearch" || tc.name === "identifyCompany") && Array.isArray(data?.sources)) {
+            collectedSources.push(...(data.sources as ProofSource[]));
+          } else if (tc.name === "extractPageProof" && data?.url && data?.content) {
+            collectedSources.push({
+              title: String(data.title || data.url),
+              url: String(data.url),
+              snippet: String(data.content).slice(0, 300),
+              provider: typeof data.provider === "string" ? data.provider : undefined,
+            });
+          } else if (!NON_DASHBOARD_TOOLS.has(tc.name)) {
+            openuiDashboards.push(formatToolResultToOpenUI(tc.name, data, liveRates.inflationRate));
+          }
+
           toolMessages.push(
             new ToolMessage({
               content: rawResultStr,
@@ -389,23 +488,36 @@ export async function executeSinglePassVaathi(
         }
       })
     );
+
+    conversation.push(response, ...toolMessages);
+    if (stepText && !textContent) {
+      textContent = stepText;
+    }
   }
 
-  let textContent = extractTextContent(response.content);
-
-  // If tool calls ran but none produced a dashboard (e.g. validation error), synthesize a real reply
-  if (response.tool_calls?.length > 0 && openuiDashboards.length === 0 && toolMessages.length > 0) {
+  // If tool calls ran and we don't yet have final synthesized reasoning, run one final tool-free pass
+  if (toolsUsedNames.length > 0 && !textContent.trim()) {
     const remainingForSynthesis = timeoutMs - (Date.now() - startTime);
     if (remainingForSynthesis >= 2_500) {
       try {
         const followUp: any = await invokeWithTimeout(
-          baseLlm.invoke([...formatted, response, ...toolMessages]),
+          baseLlm.invoke([
+            ...conversation,
+            new HumanMessage(
+              "Synthesize a clear, concise explanation of the results above: key takeaway, reasoning/trade-offs, assumptions used, and exact proof links from tool outputs (if any). Do NOT output OpenUI code."
+            ),
+          ]),
           remainingForSynthesis
         );
         const synthesized = extractTextContent(followUp.content);
-        if (synthesized) textContent = synthesized;
+        if (synthesized && !isBrokenStubOpenUI(synthesized)) {
+          textContent = synthesized;
+        }
       } catch (synthErr) {
-        console.warn("Vaathi tool-error synthesis failed:", synthErr);
+        logger.warn("vaathi_synthesis_failed", {
+          model: overrideModel,
+          rateLimited: isRateLimitError(synthErr),
+        });
       }
     }
   }
@@ -416,10 +528,10 @@ export async function executeSinglePassVaathi(
     if (remainingForRetry >= 2_500) {
       try {
         const retryMsg = new HumanMessage(
-          "Do NOT output OpenUI Form or empty cards. Answer my previous question directly in clear plain text with concrete calculations and stated assumptions."
+          "Do NOT output OpenUI Form or empty cards. Answer my previous question directly in clear plain text with concrete calculations, stated assumptions, and proof links if available."
         );
         const retryResp: any = await invokeWithTimeout(
-          baseLlm.invoke([...formatted, retryMsg]),
+          baseLlm.invoke([...conversation, retryMsg]),
           remainingForRetry
         );
         const retryText = extractTextContent(retryResp.content);
@@ -433,8 +545,13 @@ export async function executeSinglePassVaathi(
   }
 
   let finalContent = "";
+  let reasoning: string | undefined;
+
   if (openuiDashboards.length === 1) {
     finalContent = openuiDashboards[0];
+    if (textContent.trim() && !isBrokenStubOpenUI(textContent)) {
+      reasoning = textContent.trim();
+    }
   } else if (openuiDashboards.length > 1) {
     // Combine multiple tool dashboards into a single valid OpenUI Lang root Stack
     const cardRefs: string[] = [];
@@ -455,6 +572,9 @@ export async function executeSinglePassVaathi(
       }
     });
     finalContent = [`root = Stack([${cardRefs.join(", ")}])`, ...bodyLines].join("\n");
+    if (textContent.trim() && !isBrokenStubOpenUI(textContent)) {
+      reasoning = textContent.trim();
+    }
   } else {
     finalContent = textContent;
   }
@@ -466,7 +586,9 @@ export async function executeSinglePassVaathi(
 
   return {
     content: finalContent,
-    toolsUsed: toolsUsedNames
+    toolsUsed: toolsUsedNames,
+    reasoning,
+    sources: dedupeSources(collectedSources).slice(0, 6),
   };
 }
 

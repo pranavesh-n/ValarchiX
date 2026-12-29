@@ -11,7 +11,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const rates = await getLiveRates();
+  const includeProofs = req.nextUrl.searchParams.get("proofs") === "true";
+  const rates = await getLiveRates({ includeProofs });
 
   return NextResponse.json(rates, {
     headers: {

@@ -42,6 +42,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# pwa generated assets
+public/sw.js
+public/sw.js.map
+public/workbox-*.js
+public/workbox-*.js.map
+public/swe-worker-*.js
+
 # caches & local agent/tool artifacts
 schemes-cache.json
 agensi-skill/
@@ -52,4 +59,5 @@ graphify-out/
 .archify/
 strix_runs/
 .playwright-mcp/
+.playwright-cli/
 scratch/

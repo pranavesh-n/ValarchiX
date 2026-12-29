@@ -6,9 +6,12 @@ import { checkSemanticCache } from "@/lib/vaathi/cache";
 import {
   executeSinglePassVaathi,
   getCandidateModels,
+  isRateLimitError,
   isTransientOrUnavailable,
   LLM_TIMEOUT_MS,
 } from "@/lib/vaathi/agent";
+import { logger } from "@/lib/logger";
+import type { ProofSource } from "@/lib/api/treg";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -80,7 +83,12 @@ export async function POST(req: NextRequest) {
     const candidateModels = getCandidateModels();
     const deadline = Date.now() + TOTAL_LLM_BUDGET_MS;
 
-    let result: { content: string; toolsUsed: string[] } | null = null;
+    let result: {
+      content: string;
+      toolsUsed: string[];
+      reasoning?: string;
+      sources?: ProofSource[];
+    } | null = null;
 
     for (const modelName of candidateModels) {
       const remainingMs = deadline - Date.now();
@@ -95,7 +103,11 @@ export async function POST(req: NextRequest) {
         break;
       } catch (err) {
         if (isTransientOrUnavailable(err)) {
-          console.warn(`Model ${modelName} unavailable, trying fallback:`, err);
+          logger.warn("vaathi_model_failover", {
+            model: modelName,
+            rateLimited: isRateLimitError(err),
+            remainingMs: Math.max(0, deadline - Date.now()),
+          });
           continue;
         }
         throw err;
@@ -110,7 +122,11 @@ export async function POST(req: NextRequest) {
     }
 
     return createSSEResponse(
-      { ...result, content: sanitizeVaathiOutput(result.content) },
+      {
+        ...result,
+        content: sanitizeVaathiOutput(result.content),
+        reasoning: result.reasoning ? sanitizeVaathiOutput(result.reasoning) : undefined,
+      },
       rl.headers
     );
   } catch (error) {
@@ -127,7 +143,12 @@ export async function POST(req: NextRequest) {
 
 /** Helper to format SSE Stream Response */
 function createSSEResponse(
-  payload: { content: string; toolsUsed: string[] },
+  payload: {
+    content: string;
+    toolsUsed: string[];
+    reasoning?: string;
+    sources?: ProofSource[];
+  },
   extraHeaders: Record<string, string> = {}
 ) {
   const encoder = new TextEncoder();
@@ -141,6 +162,16 @@ function createSSEResponse(
       if (payload.content) {
         const contentData = JSON.stringify({ type: "content", content: payload.content });
         controller.enqueue(encoder.encode(`data: ${contentData}\n\n`));
+      }
+
+      if (payload.reasoning) {
+        const reasoningData = JSON.stringify({ type: "reasoning", content: payload.reasoning });
+        controller.enqueue(encoder.encode(`data: ${reasoningData}\n\n`));
+      }
+
+      if (payload.sources && payload.sources.length > 0) {
+        const sourcesData = JSON.stringify({ type: "sources", sources: payload.sources });
+        controller.enqueue(encoder.encode(`data: ${sourcesData}\n\n`));
       }
 
       controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done" })}\n\n`));
