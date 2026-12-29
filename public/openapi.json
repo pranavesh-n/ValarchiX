@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ValarchiX API",
-    "version": "2.6.1",
+    "version": "2.6.2",
     "description": "Public API reference for ValarchiX Financial Knowledge OS. Covers live macro rates, AMFI mutual fund search and analytics, portfolio statement parsing, Vaathi AI chat streaming, and authenticated user profile management."
   },
   "servers": [

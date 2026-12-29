@@ -112,7 +112,7 @@ export default function SwaggerDocs() {
               ValarchiX API Reference
             </h1>
             <span className="hidden rounded-full border border-emerald/40 bg-emerald/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald sm:inline-block">
-              v2.6.1
+              v2.6.2
             </span>
             <span className="hidden rounded-full border border-border-navy bg-navy-bg px-2.5 py-0.5 font-mono text-xs font-medium text-muted-grey md:inline-block">
               OpenAPI 3.0.3

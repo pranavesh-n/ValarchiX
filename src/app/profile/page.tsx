@@ -89,13 +89,43 @@ interface ReleaseMilestone {
 
 const VALARCHIX_RELEASES: ReleaseMilestone[] = [
   {
+    version: "v2.6.2",
+    shortVersion: "v2.6.2",
+    title: "Treg Proof-Grounded Vaathi AI, Intelligence APIs & Responsive UX Polish",
+    date: "December 2026",
+    tag: "Current Release",
+    tagColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    isLatest: true,
+    summary: "Delivers proof-grounded Vaathi AI reasoning via strict free-tier Treg intelligence, authenticated /api/intelligence/* endpoints, clean plain-text formula formatting, updated OpenAPI /docs, and dark/light & mobile-first UX fixes.",
+    featureGroups: [
+      {
+        category: "Vaathi AI Reasoning & Treg Intelligence",
+        items: [
+          "Upgraded Vaathi AI to a multi-step reasoning loop with live proof citations, source links, and Groq TPM-safe model failover.",
+          "Added centralized free-tier-only Treg intelligence layer (TREG_FREE_ONLY=true default), Zod validation, category-tiered caching, in-flight deduplication, and atomic hourly/daily quota caps.",
+          "Added prompt-injection sanitization and untrusted-data boundaries for all retrieved external research snippets.",
+          "Replaced raw LaTeX output with clean, readable Unicode plain-text formulas (×, ÷, ≈, →) automatically across responses.",
+          "Exposed authenticated REST endpoints (/api/intelligence/search, /company, /industry, /usage) and updated /docs OpenAPI 3.0.3 spec."
+        ]
+      },
+      {
+        category: "UX, Theme Sync & Responsive Fixes",
+        items: [
+          "Fixed PIN lock screen (AppLockGate) theme syncing so Dark mode renders obsidian slate and Light mode renders crisp slate automatically.",
+          "Updated GoalX Add Life Goal modal so the Custom inflation category has no forced 6% default and starts empty for user input.",
+          "Redesigned What's New into a compact, mobile-first Sikkanam-style bottom sheet with pill filters and clean timeline cards.",
+          "Hardened global responsiveness across phones, tablets, and desktops with viewport-fit safe areas, form control bounds, and Financial DNA tablet step tabs."
+        ]
+      }
+    ]
+  },
+  {
     version: "v2.6.1",
     shortVersion: "v2.6.1",
     title: "SIP vs FD Tool, 48 AMC Factsheets, 7% Baseline Inflation & UI Improvements",
     date: "September 2026",
-    tag: "Current Release",
-    tagColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-    isLatest: true,
+    tag: "Major Update",
+    tagColor: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30",
     summary: "Featured release delivering the new SIP vs FD Head-to-Head Comparative Simulator, an expanded 48-AMC Official Factsheets vault, a calibrated 7.0% Indian household baseline inflation default across all engines, and platform-wide UI improvements.",
     featureGroups: [
       {
@@ -1391,26 +1421,23 @@ export default function ProfilePage() {
         );
 
         return (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
-            <div className="bg-navy-card border border-border-navy rounded-3xl p-5 sm:p-7 max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-slideDown">
-              
-              {/* Modal Top Header */}
-              <div className="flex items-start justify-between border-b border-border-navy pb-4 shrink-0">
-                <div className="space-y-1 pr-3">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                      <Sparkles size={18} />
-                    </span>
-                    <h3 className="font-black text-lg sm:text-xl text-heading tracking-tight">
-                      What&apos;s New in ValarchiX
-                    </h3>
-                    <span className="hidden sm:inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                      v2.6.1 Live
-                    </span>
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+            <div className="bg-navy-card border-t sm:border border-border-navy rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+
+              {/* Compact Sikkanam-style Gradient Header */}
+              <div className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-2xl bg-white/15 border border-white/25 grid place-items-center shrink-0">
+                    <Sparkles size={18} className="text-white" />
                   </div>
-                  <p className="text-xs text-muted-grey">
-                    Complete evolution, feature upgrades, and actuarial solvers from Genesis (v1.0) to Present.
-                  </p>
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-base tracking-tight leading-tight truncate">
+                      What&apos;s New
+                    </h3>
+                    <p className="text-[11px] text-white/85 truncate">
+                      {VALARCHIX_RELEASES.length} releases • {totalFeaturesCount}+ features
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => {
@@ -1418,116 +1445,112 @@ export default function ProfilePage() {
                     setWhatsNewSearchQuery("");
                     setSelectedReleaseFilter("ALL");
                   }}
-                  className="p-2 rounded-xl text-muted-grey hover:text-heading hover:bg-navy-light/60 transition cursor-pointer shrink-0"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center transition cursor-pointer shrink-0"
                   aria-label="Close modal"
                 >
-                  <X size={20} />
+                  <X size={16} className="text-white" />
                 </button>
               </div>
 
-              {/* Search & Milestone Filter Controls */}
-              <div className="pt-3 pb-3 space-y-2.5 shrink-0 border-b border-border-navy/60">
-                {/* Search Bar */}
+              {/* Search & Pill Filters */}
+              <div className="px-4 pt-3 pb-2.5 space-y-2.5 shrink-0 border-b border-border-navy/70 bg-navy-card">
                 <div className="relative">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-grey" />
+                  <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-grey" />
                   <input
                     type="text"
                     value={whatsNewSearchQuery}
                     onChange={(e) => setWhatsNewSearchQuery(e.target.value)}
-                    placeholder="Search features (e.g., XIRR, Passcode, Rent vs Buy, AMFI, Tax, SIP)..."
-                    className="w-full bg-navy-bg text-heading placeholder:text-muted-grey text-xs pl-9 pr-8 py-2.5 rounded-xl border border-border-navy focus:outline-none focus:border-indigo-500 transition"
+                    placeholder="Search updates (e.g., XIRR, SIP, Tax, AMFI)…"
+                    className="w-full bg-navy-bg text-heading placeholder:text-muted-grey text-xs pl-9 pr-8 py-2 rounded-full border border-border-navy focus:outline-none focus:ring-2 focus:ring-emerald/30 focus:border-emerald/60 transition"
                   />
                   {whatsNewSearchQuery && (
                     <button
                       onClick={() => setWhatsNewSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-grey hover:text-heading text-xs cursor-pointer p-1"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-grey hover:text-heading cursor-pointer p-1"
+                      aria-label="Clear search"
                     >
-                      <X size={14} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
 
-                {/* Milestone Version Filter Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px] font-bold">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-[11px] font-bold">
                   <button
                     onClick={() => setSelectedReleaseFilter("ALL")}
-                    className={`px-3 py-1.5 rounded-lg transition shrink-0 cursor-pointer border ${
+                    className={`px-3 py-1 rounded-full transition shrink-0 cursor-pointer border ${
                       selectedReleaseFilter === "ALL"
-                        ? "bg-indigo-600 !text-white border-indigo-500 shadow-sm"
+                        ? "bg-emerald text-slate-950 border-emerald shadow-sm"
                         : "bg-navy-bg text-muted-grey hover:text-heading border-border-navy"
                     }`}
                   >
-                    All Milestones ({VALARCHIX_RELEASES.length})
+                    All
                   </button>
                   {VALARCHIX_RELEASES.map((rel) => (
                     <button
                       key={rel.version}
                       onClick={() => setSelectedReleaseFilter(rel.shortVersion)}
-                      className={`px-2.5 py-1.5 rounded-lg transition shrink-0 cursor-pointer border ${
+                      className={`px-3 py-1 rounded-full transition shrink-0 cursor-pointer border ${
                         selectedReleaseFilter === rel.shortVersion
-                          ? "bg-indigo-600 !text-white border-indigo-500 shadow-sm"
+                          ? "bg-emerald text-slate-950 border-emerald shadow-sm"
                           : "bg-navy-bg text-muted-grey hover:text-heading border-border-navy"
                       }`}
                     >
-                      {rel.shortVersion} {rel.isLatest ? "🔥" : ""}
+                      {rel.shortVersion}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Scrollable Releases List */}
-              <div className="overflow-y-auto flex-1 pr-1 sm:pr-2 space-y-4 pt-4 no-scrollbar">
+              {/* Clean Scrollable Timeline List */}
+              <div className="overflow-y-auto flex-1 px-4 py-3 space-y-3 bg-navy-bg/40">
                 {filteredReleases.length === 0 ? (
-                  <div className="text-center py-10 space-y-3">
-                    <History size={36} className="mx-auto text-muted-grey/50" />
-                    <div className="text-sm font-bold text-heading">No matching upgrades found</div>
+                  <div className="text-center py-12 space-y-2.5">
+                    <History size={30} className="mx-auto text-muted-grey/50" />
+                    <div className="text-sm font-bold text-heading">No matching updates</div>
                     <p className="text-xs text-muted-grey">
-                      No release milestones matched &quot;{whatsNewSearchQuery}&quot;.
+                      Nothing matched &quot;{whatsNewSearchQuery}&quot;.
                     </p>
                     <button
                       onClick={() => {
                         setWhatsNewSearchQuery("");
                         setSelectedReleaseFilter("ALL");
                       }}
-                      className="text-xs font-bold text-indigo-400 hover:underline cursor-pointer pt-1"
+                      className="text-xs font-bold text-emerald hover:underline cursor-pointer"
                     >
-                      Clear search &amp; view all releases
+                      Reset filters
                     </button>
                   </div>
                 ) : (
                   filteredReleases.map((rel) => (
                     <div
                       key={rel.version}
-                      className={`bg-navy-bg border rounded-2xl p-4 sm:p-5 space-y-3.5 transition ${
+                      className={`bg-navy-card border rounded-2xl p-4 space-y-3 transition ${
                         rel.isLatest
-                          ? "border-emerald-500/40 ring-1 ring-emerald-500/20 shadow-md"
+                          ? "border-emerald/45 shadow-sm"
                           : "border-border-navy"
                       }`}
                     >
-                      {/* Release Title Header */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border-navy/60 pb-3">
-                        <div className="flex items-center flex-wrap gap-2">
-                          <span className="font-mono text-xs font-black px-2.5 py-1 rounded-md bg-navy-card border border-border-navy text-heading">
+                      {/* Compact Version + Date Row */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald/10 text-emerald border border-emerald/25 shrink-0">
                             {rel.version}
                           </span>
-                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${rel.tagColor}`}>
-                            {rel.tag}
-                          </span>
                           {rel.isLatest && (
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black animate-pulse">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald text-slate-950 shrink-0">
                               Latest
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-grey font-medium">
-                          <Calendar size={13} />
-                          <span>{rel.date}</span>
-                        </div>
+                        <span className="flex items-center gap-1 text-[11px] text-muted-grey shrink-0">
+                          <Calendar size={12} />
+                          {rel.date}
+                        </span>
                       </div>
 
-                      {/* Headline & Summary */}
+                      {/* Title & Summary */}
                       <div className="space-y-1">
-                        <h4 className="text-sm sm:text-base font-black text-heading leading-snug">
+                        <h4 className="text-sm font-bold text-heading leading-snug">
                           {rel.title}
                         </h4>
                         <p className="text-xs text-muted-grey leading-relaxed">
@@ -1535,21 +1558,17 @@ export default function ProfilePage() {
                         </p>
                       </div>
 
-                      {/* Feature Categories & Items */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                      {/* Clean Highlight Rows (no nested card clutter) */}
+                      <div className="space-y-2.5 pt-2 border-t border-border-navy/60">
                         {rel.featureGroups.map((group, gIdx) => (
-                          <div
-                            key={gIdx}
-                            className="bg-navy-card/70 border border-border-navy/70 rounded-xl p-3 sm:p-3.5 space-y-2"
-                          >
-                            <div className="flex items-center gap-1.5 text-xs font-black text-heading">
-                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                              <span>{group.category}</span>
+                          <div key={gIdx} className="space-y-1">
+                            <div className="text-[11px] font-bold text-emerald uppercase tracking-wider">
+                              {group.category}
                             </div>
-                            <ul className="space-y-1.5 text-[11px] text-muted-grey leading-relaxed">
+                            <ul className="space-y-1 text-xs text-muted-grey leading-relaxed">
                               {group.items.map((item, iIdx) => (
-                                <li key={iIdx} className="flex items-start gap-1.5">
-                                  <CheckCircle2 size={13} className="text-emerald-500 shrink-0 mt-0.5" />
+                                <li key={iIdx} className="flex items-start gap-2">
+                                  <CheckCircle2 size={13} className="text-emerald shrink-0 mt-0.5" />
                                   <span>{item}</span>
                                 </li>
                               ))}
@@ -1557,30 +1576,24 @@ export default function ProfilePage() {
                           </div>
                         ))}
                       </div>
-
                     </div>
                   ))
                 )}
               </div>
 
-              {/* Modal Bottom Footer Summary */}
-              <div className="pt-3 border-t border-border-navy shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 text-muted-grey">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span className="font-bold">{totalFeaturesCount}+ documented capabilities</span>
-                  <span>•</span>
-                  <span>v1.0 Genesis to v2.6.1 Live</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Link
-                    href="/about"
-                    onClick={() => setWhatsNewModalOpen(false)}
-                    className="font-black text-indigo-400 hover:underline flex items-center gap-1"
-                  >
-                    <span>Full About &amp; Mission</span>
-                    <ChevronRight size={13} />
-                  </Link>
-                </div>
+              {/* Minimal Bottom Bar */}
+              <div className="px-4 py-3 border-t border-border-navy bg-navy-card shrink-0 flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-grey font-medium truncate">
+                  v1.0 → v2.6.2 Live
+                </span>
+                <Link
+                  href="/about"
+                  onClick={() => setWhatsNewModalOpen(false)}
+                  className="font-bold text-emerald hover:underline flex items-center gap-1 shrink-0"
+                >
+                  <span>About ValarchiX</span>
+                  <ChevronRight size={13} />
+                </Link>
               </div>
 
             </div>
