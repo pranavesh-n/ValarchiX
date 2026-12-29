@@ -30,6 +30,36 @@ declare global {
 export default function SwaggerDocs() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+
+  const handleSelectTag = (tag: string) => {
+    const next = activeTag === tag ? null : tag;
+    setActiveTag(next);
+
+    const root = containerRef.current;
+    if (!root) return;
+
+    const filterInput = root.querySelector(
+      "input.operation-filter-input"
+    ) as HTMLInputElement | null;
+    if (filterInput) {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value"
+      )?.set;
+      setter?.call(filterInput, next ?? "");
+      filterInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    if (next) {
+      setTimeout(() => {
+        const section = root.querySelector(
+          `[id^="operations-tag-${next.replace(/\s+/g, "_")}"]`
+        );
+        (section ?? root).scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +76,7 @@ export default function SwaggerDocs() {
       if (cancelled || !containerRef.current || !window.SwaggerUIBundle) return;
       containerRef.current.innerHTML = "";
       window.SwaggerUIBundle({
-        url: "/openapi.json",
+        url: "/openapi.json?v=2.6.2",
         domNode: containerRef.current,
         deepLinking: true,
         docExpansion: "list",
@@ -115,24 +145,38 @@ export default function SwaggerDocs() {
         }
       />
 
-      {/* Quick Category Summary */}
+      {/* Clickable Category Filter Pills */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
         {[
-          { label: "System", count: "2 routes" },
-          { label: "Mutual Funds", count: "2 routes" },
-          { label: "Portfolio", count: "2 routes" },
-          { label: "AI Assistant", count: "1 stream" },
-          { label: "Intelligence", count: "4 routes" },
-          { label: "Account", count: "2 ops" },
-        ].map((g) => (
-          <div
-            key={g.label}
-            className="bg-navy-card border border-border-navy rounded-xl px-3 py-2.5 text-center"
-          >
-            <div className="font-bold text-heading truncate">{g.label}</div>
-            <div className="text-[11px] text-muted-grey">{g.count}</div>
-          </div>
-        ))}
+          { label: "System", tag: "System", count: "2 routes" },
+          { label: "Mutual Funds", tag: "Mutual Funds", count: "2 routes" },
+          { label: "Portfolio", tag: "Portfolio", count: "2 routes" },
+          { label: "AI Assistant", tag: "AI Assistant", count: "1 stream" },
+          { label: "Intelligence", tag: "External Intelligence", count: "4 routes" },
+          { label: "Account", tag: "Account", count: "2 ops" },
+        ].map((g) => {
+          const isSelected = activeTag === g.tag;
+          return (
+            <button
+              key={g.label}
+              type="button"
+              onClick={() => handleSelectTag(g.tag)}
+              aria-pressed={isSelected}
+              className={`rounded-xl px-3 py-2.5 text-center border transition cursor-pointer active:scale-[0.98] ${
+                isSelected
+                  ? "bg-emerald/15 border-emerald text-emerald shadow-sm"
+                  : "bg-navy-card border-border-navy hover:border-emerald/50 hover:bg-navy-light/40 text-heading"
+              }`}
+            >
+              <div className={`font-bold truncate ${isSelected ? "text-emerald" : "text-heading"}`}>
+                {g.label}
+              </div>
+              <div className={`text-[11px] ${isSelected ? "text-emerald/85" : "text-muted-grey"}`}>
+                {g.count}
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Theme-Aware Swagger UI Container */}

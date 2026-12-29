@@ -396,18 +396,18 @@ body, header, nav, main, footer, aside, section, article, .bg-navy-bg, .bg-navy-
   color: #ffffff !important;
 }
 
-.bg-gradient-to-r *,
-[class*="bg-gradient-to-r"] *,
-[class*="from-indigo-"] *,
-[class*="from-emerald-"] *,
-.bg-indigo-600 *,
-.bg-indigo-700 *,
-.bg-teal-600 *,
-.bg-rose-600 *,
-.light .bg-indigo-600 *,
-.light [class*="bg-indigo-600"] *,
-.light [class*="bg-gradient-to-r"] *,
-.light [class*="from-indigo-"] *,
+.bg-gradient-to-r:not([class*="/"]) *,
+[class*="bg-gradient-to-r"]:not([class*="/"]) *,
+[class*="from-indigo-"]:not([class*="/"]) *,
+[class*="from-emerald-"]:not([class*="/"]) *,
+.bg-indigo-600:not([class*="/"]) *,
+.bg-indigo-700:not([class*="/"]) *,
+.bg-teal-600:not([class*="/"]) *,
+.bg-rose-600:not([class*="/"]) *,
+.light .bg-indigo-600:not([class*="/"]) *,
+.light [class*="bg-indigo-600"]:not([class*="/"]) *,
+.light [class*="bg-gradient-to-r"]:not([class*="/"]) *,
+.light [class*="from-indigo-"]:not([class*="/"]) *,
 .light .btn-dark *,
 .light .keep-white * {
   color: #ffffff !important;
