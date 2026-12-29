@@ -196,6 +196,7 @@ export default function Navigation() {
   const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState<boolean>(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState<boolean>(false);
   const [isPwaInstalled, setIsPwaInstalled] = useState<boolean>(false);
+  const [canInstallPwa, setCanInstallPwa] = useState<boolean>(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [session, setSession] = useState<any>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -274,11 +275,15 @@ export default function Navigation() {
       if (typeof window === "undefined") return;
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: window-controls-overlay)").matches ||
         (navigator as unknown as { standalone?: boolean }).standalone === true;
 
       if (isStandalone) {
         localStorage.setItem("valarchix_is_installed", "true");
         setIsPwaInstalled(true);
+        setCanInstallPwa(false);
         return;
       }
 
@@ -295,6 +300,7 @@ export default function Navigation() {
             if (Array.isArray(apps) && apps.length > 0) {
               localStorage.setItem("valarchix_is_installed", "true");
               setIsPwaInstalled(true);
+              setCanInstallPwa(false);
             }
           })
           .catch(() => {
@@ -306,6 +312,7 @@ export default function Navigation() {
     const onAppInstalled = () => {
       localStorage.setItem("valarchix_is_installed", "true");
       setIsPwaInstalled(true);
+      setCanInstallPwa(false);
       window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
@@ -313,6 +320,7 @@ export default function Navigation() {
       // Browser only fires beforeinstallprompt when the PWA is NOT currently installed
       localStorage.removeItem("valarchix_is_installed");
       setIsPwaInstalled(false);
+      setCanInstallPwa(true);
       window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
@@ -885,25 +893,34 @@ export default function Navigation() {
                           <Smartphone size={15} /> ValarchiX App
                         </span>
                         <span className="flex items-center gap-1 font-black">
-                          Installed ✅
+                          Installed
                         </span>
                       </div>
-                    ) : (
+                    ) : canInstallPwa ? (
                       <button
                         type="button"
                         onClick={() => {
                           setProfileDropdownOpen(false);
                           handleInstallPwa();
                         }}
-                        className="flex items-center justify-between p-2.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-xl text-xs font-bold transition cursor-pointer w-full text-left"
+                        className="flex items-center justify-between p-2.5 bg-emerald/10 hover:bg-emerald/20 border border-emerald/30 rounded-xl text-xs font-bold transition cursor-pointer w-full text-left"
                       >
                         <span className="flex items-center gap-1.5 text-heading">
-                          <Smartphone size={15} className="text-rose-500" /> Install ValarchiX
+                          <Smartphone size={15} className="text-emerald" /> Install ValarchiX
                         </span>
-                        <span className="font-black text-rose-500">
-                          Not Installed 📲
+                        <span className="font-black text-emerald">
+                          Install
                         </span>
                       </button>
+                    ) : (
+                      <div className="flex items-center justify-between p-2.5 bg-navy-bg border border-border-navy rounded-xl text-xs font-bold">
+                        <span className="flex items-center gap-1.5 text-heading">
+                          <Smartphone size={15} className="text-emerald" /> ValarchiX App
+                        </span>
+                        <span className="font-semibold text-muted-grey">
+                          Use &ldquo;Open in app&rdquo;
+                        </span>
+                      </div>
                     )}
 
                     {/* Sign Out Button */}

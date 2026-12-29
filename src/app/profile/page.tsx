@@ -185,9 +185,12 @@ export default function ProfilePage() {
         console.warn("Failed to load DNA & goals records:", err);
       }
 
-      // Check PWA Installation (standalone, cached flag, and Chrome getInstalledRelatedApps)
+      // Check PWA Installation (all standalone display modes, cached flag, and getInstalledRelatedApps)
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: window-controls-overlay)").matches ||
         (navigator as unknown as { standalone?: boolean }).standalone === true;
       if (isStandalone) {
         localStorage.setItem("valarchix_is_installed", "true");
