@@ -185,12 +185,29 @@ export default function ProfilePage() {
         console.warn("Failed to load DNA & goals records:", err);
       }
 
-      // Check PWA Installation
+      // Check PWA Installation (standalone, cached flag, and Chrome getInstalledRelatedApps)
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
-        (navigator as any).standalone === true ||
-        localStorage.getItem("valarchix_is_installed") === "true";
-      setIsPwaInstalled(isStandalone);
+        (navigator as unknown as { standalone?: boolean }).standalone === true;
+      if (isStandalone) {
+        localStorage.setItem("valarchix_is_installed", "true");
+        setIsPwaInstalled(true);
+      } else {
+        setIsPwaInstalled(localStorage.getItem("valarchix_is_installed") === "true");
+        if ("getInstalledRelatedApps" in navigator) {
+          (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
+            .getInstalledRelatedApps()
+            .then((apps) => {
+              if (Array.isArray(apps) && apps.length > 0) {
+                localStorage.setItem("valarchix_is_installed", "true");
+                setIsPwaInstalled(true);
+              }
+            })
+            .catch(() => {
+              // Ignore unsupported browser errors
+            });
+        }
+      }
     }
     loadData();
 

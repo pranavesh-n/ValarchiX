@@ -274,15 +274,56 @@ export default function Navigation() {
       if (typeof window === "undefined") return;
       const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
-        (navigator as any).standalone === true ||
-        localStorage.getItem("valarchix_is_installed") === "true";
-      setIsPwaInstalled(isStandalone);
+        (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+      if (isStandalone) {
+        localStorage.setItem("valarchix_is_installed", "true");
+        setIsPwaInstalled(true);
+        return;
+      }
+
+      if (localStorage.getItem("valarchix_is_installed") === "true") {
+        setIsPwaInstalled(true);
+      } else {
+        setIsPwaInstalled(false);
+      }
+
+      if ("getInstalledRelatedApps" in navigator) {
+        (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
+          .getInstalledRelatedApps()
+          .then((apps) => {
+            if (Array.isArray(apps) && apps.length > 0) {
+              localStorage.setItem("valarchix_is_installed", "true");
+              setIsPwaInstalled(true);
+            }
+          })
+          .catch(() => {
+            // Browser denied or unsupported; keep existing state
+          });
+      }
+    };
+
+    const onAppInstalled = () => {
+      localStorage.setItem("valarchix_is_installed", "true");
+      setIsPwaInstalled(true);
+      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+    };
+
+    const onBeforeInstallPrompt = () => {
+      // Browser only fires beforeinstallprompt when the PWA is NOT currently installed
+      localStorage.removeItem("valarchix_is_installed");
+      setIsPwaInstalled(false);
+      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
     checkPwa();
     window.addEventListener("valarchix_pwa_status_change", checkPwa);
+    window.addEventListener("appinstalled", onAppInstalled);
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     return () => {
       window.removeEventListener("valarchix_pwa_status_change", checkPwa);
+      window.removeEventListener("appinstalled", onAppInstalled);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       subscription.unsubscribe();
     };
   }, [pathname]);
