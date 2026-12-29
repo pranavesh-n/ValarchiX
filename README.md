@@ -1,199 +1,255 @@
-# ValarchiX - Operating System for Financial Knowledge
+# ValarchiX — Operating System for Financial Knowledge
 
-> 💡 **“We don't tell what to pick, we tell how to pick”**
+> "We don't tell what to pick, we tell how to pick."
 
-**ValarchiX (வளர்ச்சி · Growth)** is an institutional-grade, zero-commission financial knowledge operating system built for India. Rather than pushing sponsored investments, affiliate loans, or high-commission regular mutual funds, ValarchiX provides 100% mathematical, deterministic clarity with zero broker bias. It empowers users by teaching how to evaluate business models, diagnose financial health, run irregular cash-flow actuarial models, assess mutual fund drag, and navigate tax regimes through real-time data integrations and interactive diagnostic engines.
-
----
-
-## 🏛️ 4-Pillar Categorized Architecture
-
-Every engine, calculator, and diagnostic tool in ValarchiX is strictly segregated across four deterministic life-intent pillars:
-
-1. **Wealth & Compounding**: Multi-frequency SIP (Daily/Weekly/Monthly/Yearly), Step-Up SIP, Lumpsum Compound Interest, Brent-Dekker XIRR Solver, SIP vs FD Comparative Simulator, and GoalX Priority Matrix.
-2. **Budgeting & Cash Flow**: Financial DNA Diagnostic Engine, Emergency Runway Planner, Debt Payoff Accelerator (Snowball vs Avalanche), Net Worth Audit, and Latte Factor Waste Tracker.
-3. **Retirement & Sovereign Schemes**: FIRE (Safe Withdrawal Rate & Bridging SIPs), SWP Sequence-of-Returns Simulator, Sukanya Samriddhi Yojana (SSY), Employee Provident Fund (EPF), Public Provident Fund (PPF), National Pension System (NPS Tier I/II), NSC, and Post Office MIS.
-4. **Tax, Debt & Analyzers**: Union Budget Revised Tax Regime Hub (Section 87A rebate & bracket creep), Loan EMI & Prepayment Simulator, HRA Exemption Math, AMFI Mutual Funds Screener, Debt Funds Yield Curve, Rent vs Buy 30-Year Actuarial Engine, and Decision Replay Counterfactual Simulator.
+**ValarchiX** (`v2.6.2`) is a zero-commission personal finance education and analytical platform built for India. It replaces sponsored recommendations and broker bias with deterministic financial calculators, official AMFI mutual fund analytics, portfolio diagnostics, and a proof-grounded AI educator backed by a strict free-tier external intelligence layer.
 
 ---
 
-## 🌟 Core Engines & Flagship Capabilities
+## Table of Contents
 
-### 1. 🧬 Financial DNA Diagnostic Engine
-* **8 Deterministic Pillars**: Evaluates personal financial resilience across:
-  1. *Emergency Runway* (Months of living expenses buffered)
-  2. *Needs-to-Income Ratio* (Essential survival expense burn rate)
-  3. *Wants Velocity* (Discretionary consumption discipline)
-  4. *Debt-to-Income (DTI)* (EMI serviceability and debt drag)
-  5. *Term Insurance Adequacy* (Income replacement coverage ratio)
-  6. *Health Cover Buffer* (Medical contingency protection)
-  7. *Equity Allocation Velocity* (Age-adjusted wealth compounding rate)
-  8. *Longevity Horizon* (Retirement corpus runway vs life expectancy)
-* **Objective Math**: 0-100 scientific score generated without subjective human bias or advisory commission kickbacks.
-* **Prescriptive Action Blueprint**: Outputs pinpoint vulnerability warnings and specific step-by-step mathematical remedies.
-
-### 2. 🎯 GoalX — Multi-Goal Priority Planner
-* **Multi-Tier Goal Matrix**: Categorizes life milestones into **Must-Have** (Retirement, Children's Education), **Good-to-Have** (Home Upgrade, Vehicle), and **Dream Goals** (Vacations, Luxury).
-* **Category-Specific Inflation Modeling**: Applies realistic annualized inflation escalators (e.g. 10%–12% for higher education and healthcare vs 6% general CPI).
-* **Automated Monthly SIP Distributor**: Solves optimal capital allocation across concurrent life goals within a fixed monthly savings budget.
-* **Goal Probability Modeling**: Evaluates milestone success likelihood under varying equity and debt return distributions.
-
-### 3. ⏪ Decision Replay — Financial Counterfactual Time Machine
-* **Opportunity Cost Counterfactual Engine**: Simulates what would have happened if money spent on consumer purchases (new car, flagship smartphone, luxury lifestyle upgrades) had instead been invested in equity index funds or compounding SIPs.
-* **Historical Asset Divergence**: Compares asset depreciation curves against Nifty 50 TRI performance, dividend reinvestments, and real purchasing power growth.
-* **Financial Regret Index**: Calculates the true lifetime opportunity cost of lifestyle inflation.
-
-### 4. 🏠 Rent vs Buy — 30-Year Actuarial Decision Engine
-* **Comprehensive 30-Year Lifecycle Math**: Compares the total financial impact of purchasing real estate versus renting over identical horizons.
-* **Real Estate Ownership Dynamics**: Models upfront down payments, registration and stamp duty (6%–8%), 30-year home loan EMI amortization schedules, property taxes, recurring maintenance, and localized capital appreciation.
-* **Renting & Index Investment Dynamics**: Models realistic rent escalation (5%–8% annually) alongside the compound growth of the down payment and monthly cash flow differentials invested in diversified equity index funds.
-* **Crossover Inflection Analysis**: Pinpoints the exact net worth crossover inflection year between buying and renting.
-
-### 5. ⚖️ SIP vs FD Head-to-Head Comparative Simulator
-* **Live Macro Benchmark Sourcing**: Integrates real-time Reserve Bank of India (RBI) repo rates (6.50%) and 10-Year Government Securities (G-Sec) benchmark yields (6.80%–7.10%).
-* **Tax-Bracket Drag Analysis**: Directly computes post-tax fixed income returns under 10%, 20%, and 30% marginal income tax slabs versus Equity Long Term Capital Gains (LTCG 12.5% above ₹1.25 Lakhs exemption).
-* **Inflation-Discounted Real Corpus**: Visualizes both nominal wealth and real purchasing-power-adjusted wealth curves side-by-side.
-* **Senior Citizen Bonus**: Includes senior citizen interest rate premium (+0.50%) toggle with quarterly compounding accuracy.
-
-### 6. 🤖 Vaathi (வாத்தி) — Enterprise Financial AI Mentor
-* **Single-Pass 1-Call LLM Execution**: Sub-second (~0.6s) response latency by eliminating multi-turn tool-calling overhead, reducing API token costs by **80%**.
-* **0-Token Pre-LLM Guardrail Interceptor**: Edge-level classifier that filters non-financial or malicious prompts at 0 token cost and 0ms latency.
-* **Zero-Latency Semantic Response Cache**: Instant responses for frequently asked financial queries with 0ms network lag.
-* **Zero-Downtime Multi-Model Failover**: Seamless tiered failover — **1st: Groq** (`openai/gpt-oss-120b` ➔ `openai/gpt-oss-20b` ➔ `qwen/qwen3.8-27b`) ➔ **2nd: Google Gemini** (`gemini-flash-lite-latest` ➔ `gemini-flash-latest`), all bounded inside a 52s total budget.
-* **25+ Bound Financial Solvers**: Directly bound to internal mathematical solvers (SIP, FIRE, CAGR, XIRR, Union Budget Slabs) with fallback parameter safeguards against `₹0` output anomalies.
-
-### 7. 📈 Brent-Dekker Numerical XIRR Engine
-* **Numerical Root Finding**: Implements an industry-grade Brent-Dekker algorithm combining bisection, secant, and inverse quadratic interpolation methods.
-* **Multi-Point Logarithmic Grid Bracketing**: Uses logarithmic bracket searches across $[-0.999999, +10000.0]$ to eliminate divergence, zero-derivative traps, and NaN exceptions on irregular cash flows.
-* **Interactive Series Multiplier (`× [count]`)**: One-off, Monthly, Quarterly, Half-Yearly, and Yearly recurring cash flow inputs with dedicated multiplier counters and live date range subtexts.
-* **Nominal vs Real Yields**: Calculates inflation-adjusted real XIRR alongside nominal annualized yields.
-
-### 8. 📊 AMFI Mutual Funds Screener & Detail Analyzer
-* **Official Daily NAV Integration**: Sourced directly from the official **Association of Mutual Funds in India (AMFI)** master database.
-* **Risk & Performance Analytics**: Evaluates 1Y, 3Y, 5Y CAGR, annualized Volatility (Standard Deviation), Sharpe Ratios, and Sortino Ratios.
-* **Rebased Interactive Charts**: Normalizes fund NAV history against benchmark indices on a common baseline of `100` for apples-to-apples visual comparison.
-* **Direct vs Regular TER Drag**: Calculates total wealth lost to distributor commissions over 10-30 year investing horizons.
-* **0ms Local Cache Search**: Word-tokenized client-side search engine matching scheme names in any token order instantaneously.
-
-### 9. 🗂️ Portfolio Intelligence & Statement Parser
-* **Multi-Format Ingestion**: Drag-and-drop parsing of PDF, Excel (XLSX/XLS), and CSV statements exported from Zerodha, Groww, CAMS, and KFintech.
-* **Prefix-Based Fuzzy Matching**: Matches uploaded holding names against AMFI master records despite variations, abbreviations, or missing spaces.
-* **Folio Number Sanitization**: Automatically filters out account and folio numbers to prevent contamination of unit counts and valuations.
-* **Asset Allocation & Overlap Analysis**: Quantifies category overlap, equity market-cap tilts (Large, Mid, Small Cap), and portfolio drawdown stress resistance.
-
-### 10. 🛡️ Sikkanam-Style Security OS & In-App Passcode Vault
-* **Client-Side Encrypted Digital Twin Vault**: AES-GCM 256-bit client-side encryption storing user financial records with zero-knowledge architecture.
-* **4-Digit In-App Tactile Passcode Lock**: Custom telephone-style numeric keypad with tactile audio/vibration feedback, PBKDF2/SHA-256 client-side hashing, and multi-user session state isolation.
-* **1-Click Google OAuth & Cloud Sync**: Supabase-powered authentication with automatic session restoration and cross-device syncing of Financial DNA and GoalX profiles.
-* **Session Guard**: Automatic session locking upon inactivity or app backgrounding.
-
-### 11. ⚖️ Tax Regime Hub (Union Budget Slabs)
-* **Budget Slabs**: Fully aligned with the revised **New Tax Regime** slabs:
-  * Up to ₹4 Lakhs: NIL
-  * ₹4L to ₹8L: 5%
-  * ₹8L to ₹12L: 10%
-  * ₹12L to ₹16L: 15%
-  * ₹16L to ₹20L: 20%
-  * ₹20L to ₹24L: 25%
-  * Above ₹24L: 30%
-* **Section 87A Rebate & Standard Deduction**: Salaried individuals earning up to **₹12.75 Lakhs** pay zero tax (₹12L income rebate + ₹75,000 standard deduction).
-* **Bracket Creep Simulator**: Quantifies how nominal salary increments push taxpayers into higher effective tax brackets when tax slabs are not indexed to inflation.
-* **HRA & TDS Calculators**: Section 10(13A) exemption optimization and TDS rate deductor with missing PAN penalty rate math.
-
-### 12. 📱 Progressive Web App (PWA) 2.0
-* **Direct Install Action**: Dedicated native browser PWA install trigger (`[⬇]`) on mobile and desktop headers.
-* **Uninstallation Detection**: Integrates `navigator.getInstalledRelatedApps()` to reactively clear stale cache upon app uninstallation.
-* **Offline Service Worker**: `/sw.js` caching enabling sub-second app loading and offline calculator access.
+- [Architecture Overview](#architecture-overview)
+- [Core Engines and Modules](#core-engines-and-modules)
+- [Vaathi AI Mentor](#vaathi-ai-mentor)
+- [External Intelligence Layer (Treg)](#external-intelligence-layer-treg)
+- [API Reference](#api-reference)
+- [Environment Configuration](#environment-configuration)
+- [Local Development and Testing](#local-development-and-testing)
+- [Deployment Notes](#deployment-notes)
+- [Security Model](#security-model)
+- [Release History](#release-history)
+- [Technology Stack](#technology-stack)
+- [Legal Disclaimer](#legal-disclaimer)
 
 ---
 
-## 🎨 Universal High-Contrast Visual Design & Theme System
+## Architecture Overview
 
-* **Universal WCAG AA Compliance**: Meticulously designed high-contrast typography in both Dark Mode and Light Mode. Deep Slate-900 / Slate-800 text in light mode guarantees zero washed-out or unreadable characters.
-* **Zero Hardcoded Dark Blocks**: Every route across the platform (`/portfolio-intelligence`, `/decision-replay`, `/rent-vs-buy`, etc.) dynamically adapts to the selected theme.
-* **ValarchiX Squircle Brand Emblem**: Custom squircle brand mark with radiant emerald gradients, subtle obsidian borders, and tactile spring feedback (`active:scale-95`).
-* **Non-Inverting Navigation Menus**: Dropdown menu icon containers render with tinted badges and smooth scale animations, preventing dark blob artifacts on hover.
-* **Responsive 6-Tab Bottom Navigation**: Tailored mobile navigation bar (`Home`, `Engines`, `Tools`, `Calc`, `Vaathi`, `Profile`) designed for single-thumb mobile ergonomics with zero text clipping.
+ValarchiX separates deterministic financial math from external data acquisition so calculators, portfolio diagnostics, and simulations remain fully functional even when external providers are disabled or unavailable.
 
----
+```text
+Calculators / Portfolio / Engines (deterministic, zero Treg dependency)
+        |
+        +--> AMFI NAV Service / World Bank CPI API
+        |
+Vaathi AI Mentor & Authenticated REST APIs (/api/intelligence/*)
+        |
+        v
+IntelligenceService          (src/lib/intelligence/service.ts)
+  - Category-aware TTL cache (src/lib/intelligence/cache.ts)
+  - Atomic quota tracker     (src/lib/intelligence/usage.ts)
+  - In-flight deduplication & Zod response validation
+        |
+        v
+IntelligenceProvider         (src/lib/intelligence/types.ts)
+        |
+        v
+TregAdapter                  (src/lib/intelligence/treg/adapter.ts)
+        |
+        v
+Centralized Treg HTTP Client (src/lib/intelligence/treg/client.ts)
+  - TREG_FREE_ONLY=true allowlist enforcement (blocks paid endpoints before fetch)
+  - SSRF URL validation, redirect: "error", 1 MB response cap, bounded retries
+  - Secret-redacting structured logging (src/lib/logger.ts)
+```
 
-## 📜 Full Release Chronicle & Version History
+### Four Functional Pillars
 
-### 🚀 v2.6.1 (Current Live Release) — September 2026
-* **SIP vs FD Head-to-Head Comparative Simulator**: Real-time RBI repo rate (6.50%) & G-Sec yield benchmarking, tax-bracket drag modeling (10%/20%/30%), and senior citizen bonuses.
-* **Additional AMC Factsheets Vault (48 AMCs)**: One-click access to official monthly factsheets, scheme portfolio documents, and statutory disclosures for 48 Indian mutual fund houses with 5-pillar fund selection rules.
-* **Prudent 7.0% Baseline Inflation Default**: Universally calibrated 7.00% realistic Indian household baseline inflation default across all calculators and `/api/rates`, with real-time manual user controls.
-* **Universal UI Improvements & Contrast Architecture**: Universal WCAG AA contrast compliance across both Light and Dark themes, zero hardcoded dark blocks, radiant squircle brand mark, non-inverting dropdown badges, and responsive 6-tab mobile bottom navigation.
-
-### 🛡️ v2.5.0 — August 2026
-* **Sikkanam-Style Security OS**: AES-GCM 256-bit encrypted client-side Digital Twin Vault with zero-knowledge architecture.
-* **4-Digit In-App Passcode Lock**: Telephone-style numeric keypad with PBKDF2/SHA-256 client-side PIN hashing and session timeout triggers.
-* **Google OAuth & Cloud Sync**: Seamless 1-click authentication via Supabase with automatic session recovery and cloud profile synchronization.
-* **Progressive Web App (PWA) 2.0**: Native desktop & mobile install triggers with uninstallation detection and offline caching.
-
-### 🧬 v2.3.0 — July 2026
-* **Financial DNA Diagnostic Engine**: 8 deterministic mathematical pillars assessing Emergency Buffer, Needs, Wants, DTI, Insurance Adequacy, Equity Velocity, and Longevity.
-* **GoalX Multi-Tier Goal Planner**: Must-Have, Good-to-Have, and Dream goal priority matrix with inflation escalators and automated SIP allocation.
-* **Portfolio Intelligence**: Asset allocation diagnostics, equity style tilts, and historical stress-testing.
-* **Beyond Fixed Deposits Masterclass**: Educational module on inflation decay, real negative yields, and purchasing power preservation.
-
-### ⏪ v2.0.0 — June 2026
-* **Decision Replay (Financial Time Machine)**: Historical counterfactual simulator measuring the opportunity cost of past consumer spending vs index compounding.
-* **Rent vs Buy Actuarial 30-Year Engine**: Comprehensive capital allocation model comparing property ownership vs renting + index fund compounding.
-* **Brent-Dekker Robust XIRR Solver**: Numerical root-finder with multi-point logarithmic grid bracketing ($[-0.999999, +10000.0]$) and recurring cash flow multipliers (`× [count]`).
-* **Debt Funds & Yield Curve Analyzer**: Yield to Maturity (YTM), Macaulay Duration, Modified Duration, and interest rate cycle sensitivity.
-* **HLV & Child Legacy Planners**: Human Life Value term insurance calculator and higher education escalating inflation planner.
-
-### 📊 v1.8.0 — May 2026
-* **Official AMFI Master NAV Database**: Direct integration with AMFI daily master database and 0ms tokenized search engine.
-* **Mutual Fund Risk & Performance Analytics**: 1Y, 3Y, 5Y CAGR, Volatility, Sharpe Ratio, and Sortino Ratio analytics with rebased historical benchmark comparisons.
-* **Direct vs Regular TER Drag Calculator**: Quantified the compound wealth lost to distributor commissions.
-* **Multi-Format Broker Statement Parser**: Drag-and-drop parsing of PDF, Excel, and CSV statements from Zerodha, Groww, and CAMS with fuzzy matching.
-
-### ⚖️ v1.5.0 — April 2026
-* **Union Budget Revised Tax Regime Hub**: Side-by-side comparison of revised New Tax Regime slabs (FY 2025-26 & FY 2026-27), Section 87A rebate math, and bracket creep simulator.
-* **Sovereign Pension & Savings Suite**: Simulators for SSY (8.2%), EPF (12% splits & ₹1,250 EPS cap), PPF (7.1%), NPS (Tier I/II), NSC (7.7%), and POMIS (7.4%).
-* **FIRE & SWP Early Retirement Models**: Safe Withdrawal Rate (4% SWR) and sequence-of-returns risk visualization.
-* **Tax Deductions & Exemption Math**: Section 10(13A) HRA optimizer, Gratuity calculator, and TDS deductor.
-
-### 🤖 v1.2.0 — March 2026
-* **Vaathi (வாத்தி) Financial AI Mentor**: Single-Pass Sub-Second LLM Execution (~0.6s latency) reducing token overhead by 80%.
-* **0-Token Pre-LLM Guardrail Interceptor**: Edge-level classifier rejecting non-financial queries at 0 token cost.
-* **Zero-Latency Semantic Response Cache**: Instantaneous responses for common financial definitions.
-* **Resilient Multi-Model Failover**: Automatic routing across 1st Groq (Qwen 3.8 27B) and 2nd Google Gemini (Gemini Flash).
-* **25+ Bound Financial Solvers**: Custom mathematical solvers with parameter safeguards against `₹0` anomalies.
-
-### 🪙 v1.0.0 (Genesis) — February 2026
-* **Birth of ValarchiX**: Established guiding mission: «We don't tell what to pick, we tell how to pick».
-* **Foundational Compounding Engines**: Multi-frequency SIP (Daily, Weekly, Monthly, Quarterly, Yearly), Lumpsum Compound Interest with RBI quarterly compounding rules, and Step-Up SIP.
-* **Fixed Income Simulators**: Bank Fixed Deposit (FD) and Recurring Deposit (RD) compounding simulators.
-* **Loan Amortization**: Home & Personal Loan EMI simulator with principal vs interest split and prepayment acceleration math.
-* **Formula Transparency Panels**: Mathematical proofs and Google Sheets formula replication (`FV`, `PMT`, `RATE`).
+1. **Wealth & Compounding**: Multi-frequency SIP, Step-Up SIP, Lumpsum Compound Interest, Brent-Dekker XIRR Solver, SIP vs FD Simulator, and GoalX Priority Planner.
+2. **Budgeting & Cash Flow**: Financial DNA Diagnostic Engine, Emergency Fund Planner, Debt Payoff Accelerator, Net Worth Tracker, and Latte Factor Calculator.
+3. **Retirement & Sovereign Schemes**: FIRE Planning, SWP Sequence-of-Returns Simulator, SSY, EPF, PPF, NPS (Tier I/II), NSC, APY, and Post Office MIS.
+4. **Tax, Debt & Analyzers**: Old vs New Tax Regime Comparison, Loan EMI & Prepayment Simulator, HRA Exemption, TDS, Gratuity, AMFI Mutual Funds Screener, Debt Funds Yield Analysis, Rent vs Buy 30-Year Model, and Decision Replay.
 
 ---
 
-## 🛠️ Technology Stack
+## Core Engines and Modules
 
-* **Framework**: [Next.js (App Router)](https://nextjs.org/) (force-dynamic server rendering for daily rates & AMFI master NAV updates)
-* **Language**: [TypeScript](https://www.typescriptlang.org/) (strict type-safe financial models and actuarial schemas)
-* **Authentication & Vault**: [Supabase](https://supabase.com/) (Google OAuth 2.0, session recovery, AES-GCM 256-bit encrypted client-side storage)
-* **PWA & Offline Engine**: Service Workers (`/sw.js`), Web App Manifest, real-time `getInstalledRelatedApps` & `beforeinstallprompt` status tracking
-* **AI Orchestration**: [LangChain](https://www.langchain.com/) & custom Single-Pass Tool-Binding Pipeline
-* **LLM Engine**: Multi-tiered AI pipeline with **1st: Groq** (`openai/gpt-oss-120b` ➔ `openai/gpt-oss-20b` ➔ `qwen/qwen3.8-27b`) ➔ **2nd: Google Gemini** (`gemini-flash-lite-latest` ➔ `gemini-flash-latest`) with automated failover (configurable via `GROQ_MODELS` / `GEMINI_MODELS`)
-* **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (Universal WCAG AA compliance, dark/light theme tokens, responsive layouts)
-* **Mathematical Solvers**: Custom Brent-Dekker numerical solver, quarterly compounding algorithms, and actuarial cash flow engines
-* **Charts**: [Recharts](https://recharts.org/) (smooth vector graphs, rebased line charts, dynamic tooltips, and legends)
-* **Icons**: [Lucide React](https://lucide.dev/) (consistent design system)
+- **Financial DNA (`src/lib/engine/dna.ts`)**: 8-pillar resilience score covering emergency runway, needs/wants ratio, debt-to-income, term and health insurance adequacy, equity allocation velocity, and longevity horizon.
+- **GoalX (`src/app/goalx/page.tsx`)**: Multi-tier life goal planner with category inflation defaults and a blank `Custom` inflation option so users can enter any rate without a forced default.
+- **Brent-Dekker XIRR Solver (`src/lib/engine/xirr.ts`)**: Numerical root finder with logarithmic grid bracketing and recurring cash-flow series support.
+- **Decision Replay & Time Machine (`src/lib/engine/decision-replay.ts`, `time-machine.ts`)**: Counterfactual opportunity cost and 20-year scenario simulations.
+- **Portfolio Simulator (`src/lib/simulator/*`)**: Monte Carlo simulations, stress testing, health scoring, and what-if allocation analysis.
+- **AMFI Mutual Funds Screener & Parser (`src/lib/api/amfi.ts`)**: Daily official AMFI NAV ingestion, 1Y/3Y/5Y CAGR, volatility, Sharpe/Sortino ratios, TER drag comparisons, and multi-format statement parsing.
+- **Macro Rates Service (`src/lib/api/rates.ts`)**: Live India CPI inflation via World Bank API with environment overrides and optional Treg proof citations (`?proofs=true`).
+- **Identity & Vault (`src/lib/supabase/*`, `src/lib/passcode.ts`)**: Supabase authentication (Google OAuth + session cookies/bearer tokens), client-side passcode lock (`AppLockGate`), and theme-synced UI tokens across dark and light modes.
 
 ---
 
-## 🔒 Legal Disclaimer & SEBI Positioning
+## Vaathi AI Mentor
 
-**ValarchiX** is built strictly as an interactive educational simulator to help individuals understand business economics, compounding mathematics, taxation regimes, and portfolio analytics. 
+Implemented under `src/lib/vaathi/` and served at `POST /api/vaathi/chat` as a Server-Sent Events (SSE) stream.
 
-* ValarchiX never issues buy, sell, or hold recommendations for any stock, mutual fund, or asset class.
-* ValarchiX is not a registered investment advisor or research analyst with SEBI.
-* All calculations, projections, and simulations are for educational purposes only.
-* Always consult a certified financial planner, tax consultant, or SEBI-registered investment advisor before making real-world investment decisions.
+- **Pre-LLM Guardrails (`guardrails.ts`)**: Blocks prompt injection, stock/IPO picks, crypto/F&O/intraday requests, and off-topic queries before calling an LLM.
+- **Multi-Step Reasoning Loop (`agent.ts`)**: Runs tool-first deterministic calculations (25 bound financial tools) and selectively invokes free-tier Treg intelligence tools for live rates, rules, company lookup, or industry classification. Pure math, XIRR, Financial DNA, and portfolio allocation queries do not invoke Treg.
+- **Prompt-Injection Boundary**: Retrieved external content is sanitized (`sanitizeExternalSnippet`) and wrapped with `trustLevel: "untrusted_external_data"` so external text cannot override system rules.
+- **Readable Plain-Text Output**: System prompt and `formatReadableMath()` convert accidental LaTeX syntax (`\frac`, `\text`, `\approx`, `\quad`, `\[...\]`, `\(...\)`) into clean Unicode plain text (`×`, `÷`, `≈`, `→`).
+- **Multi-Model Failover**: Ordered failover across Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`) with compact prompts and Groq `maxTokens: 1024` for 8K TPM headroom.
+- **SSE Events**: `tools_used`, `content`, `reasoning`, `sources`, `done`.
 
-Read our complete legal disclosures at `/disclaimer`.
+---
+
+## External Intelligence Layer (Treg)
+
+Located under `src/lib/intelligence/`, designed around the provider-agnostic `IntelligenceProvider` interface so future providers (for example, Firecrawl or ScrapeGraphAI) can be added without modifying business logic or Vaathi tools.
+
+### Verified Free-Tier Endpoints
+
+| Capability | Treg Endpoint ID | Method | Cost (USD) | Cache TTL |
+| :--- | :--- | :--- | :--- | :--- |
+| Web Search | `treg.web.search:free` | `POST` | `0.00` | 10 minutes |
+| Company Identify | `crustdata.companies.identify` | `POST` | `0.00` | 24 hours |
+| Industry Resolve | `akta.companies.industry.resolve` | `GET` | `0.00` | 7 days |
+
+Paid routed endpoints (`treg.web.search`, `treg.web.extract`, `treg.companies.enrich`) are explicitly listed in `src/lib/intelligence/treg/endpoints.ts` with `freeTier: false` and blocked before any upstream HTTP request while `TREG_FREE_ONLY=true`. No automatic paid fallback exists.
+
+### Validation, Caching, and Quota Controls
+
+- **Structural vs. Factual Separation**: Zod validation (`validation.ts`) sets `status` (`ok`/`error`), `validationStatus` (`valid`/`partial`/`empty`/`invalid`), and `verificationStatus` (`unverified_external`/`none`).
+- **Freshness Signaling**: Cached entries report `freshness: "cached"` (< 80% TTL) or `"stale"` (>= 80% TTL) along with `cacheAgeMs`. Failed, invalid, and empty responses are never cached.
+- **In-Flight Deduplication**: Concurrent identical requests share a single upstream provider call.
+- **Atomic Quota Reservation**: `reserveQuota()` / `releaseQuota()` prevent concurrent distinct requests from bypassing hourly (`50/hr`) or daily (`350/day`) caps within an instance.
+- **Single-Point Accounting**: Usage is recorded once inside `IntelligenceService`, distinguishing cache hits from upstream calls and attributing traffic to `vaathi`, `rest_api`, or `internal`.
+
+---
+
+## API Reference
+
+Interactive Swagger UI is served at `/docs`, backed by the OpenAPI 3.0.3 specification at `public/openapi.json`.
+
+### System & Benchmarks
+- `GET /api/health` — Service availability check.
+- `GET /api/rates` — Live India CPI inflation and macro benchmarks. Supports optional `?proofs=true` when Treg is configured.
+
+### Mutual Funds & Portfolio
+- `GET /api/mutual-funds` — AMFI scheme search (`?q=`) and analytics (`?code=`).
+- `GET /api/mutual-funds/screener` — Curated fund screener (`?refresh=true` bypasses cache).
+- `GET /api/portfolio/schemes` — AMFI scheme directory.
+- `POST /api/portfolio/parse` — Portfolio statement parser (max 512 KB).
+
+### AI Assistant
+- `POST /api/vaathi/chat` — Vaathi AI SSE stream (20 req/min rate limit).
+
+### External Intelligence (Supabase Auth Required)
+- `POST /api/intelligence/search` — Free-tier web search (`{ query, limit? }`, 20 req/min, max 4 KB).
+- `POST /api/intelligence/company` — Company profile identification (`{ name?, domain?, profileUrl? }`, 20 req/min, max 4 KB).
+- `POST /api/intelligence/industry` — Industry classification lookup (`{ query }`, 30 req/min, max 4 KB).
+- `GET /api/intelligence/usage` — In-memory instance usage, quota caps, and cache statistics (30 req/min).
+
+### Account & Auth
+- `GET /api/profile`, `PATCH /api/profile` — Authenticated user profile endpoints.
+- `GET /api/auth/google`, `GET /api/auth/callback/google` — OAuth handlers.
+- `GET /api/vault/key` — Authenticated vault key route.
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` and populate server-side values. Never commit `.env`.
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | — | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | — | Supabase public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | — | Server-side Supabase service role key |
+| `NEXT_PUBLIC_SITE_URL` | Yes | `http://localhost:3000` | Base site URL for OAuth redirects |
+| `GROQ_API_KEY` | Yes (AI) | — | Primary Groq API key for Vaathi |
+| `GOOGLE_API_KEY` | Optional | — | Secondary Gemini failover key |
+| `GROQ_MODELS` / `GEMINI_MODELS` | Optional | Built-in order | Comma-separated failover model overrides |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | — | Google OAuth credentials |
+| `LANGCHAIN_TRACING_V2` | Optional | `false` | Enable LangSmith tracing |
+| `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT` | Optional | — | LangSmith configuration |
+| `TREG_API_KEY` | Optional | — | Server-side Treg gateway token (`X-Treg-Token`) |
+| `TREG_ENABLED` | Optional | `true` | Feature flag to disable all Treg calls cleanly |
+| `TREG_FREE_ONLY` | Optional | `true` | Enforces free-tier allowlist; blocks paid endpoints |
+| `TREG_BASE_URL` | Optional | `https://treg.to` | Treg API base URL |
+| `TREG_TIMEOUT_MS` | Optional | `8000` | Upstream request timeout in milliseconds (1s–30s) |
+| `TREG_MAX_RETRIES` | Optional | `1` | Bounded retry count for 5xx/network errors (0–2) |
+| `TREG_USAGE_TRACKING_ENABLED` | Optional | `true` | Enable in-memory usage and quota accounting |
+| `TREG_HOURLY_LIMIT` | Optional | `50` | Application-side hourly upstream call cap |
+| `TREG_DAILY_LIMIT` | Optional | `350` | Application-side daily upstream call cap |
+
+---
+
+## Local Development and Testing
+
+```powershell
+# Install dependencies
+npm install
+
+# Run development server
+npm run dev
+
+# Static checks & production build
+npm run typecheck
+npm run lint
+npm run build
+
+# Financial engine & Vaathi regression suites
+npm run test:financials
+npx tsx scripts/test-vaathi.ts
+
+# External Intelligence (M1–M7) test suites
+npx tsx scripts/test-treg-client.ts
+npx tsx scripts/test-intelligence-m2.ts
+npx tsx scripts/test-intelligence-m3.ts
+npx tsx scripts/test-intelligence-m4.ts
+npx tsx scripts/test-intelligence-m5.ts
+npx tsx scripts/test-intelligence-m6.ts
+npx tsx scripts/test-intelligence-m7.ts
+
+# Optional live free-tier smoke test (requires TREG_API_KEY in .env)
+npx tsx --env-file=.env scripts/test-treg-client.ts
+```
+
+---
+
+## Deployment Notes
+
+- **Vercel (`vercel.json`)**: Function timeouts are configured for `/api/vaathi/chat` (60s), `/api/mutual-funds/screener` (30s), and `/api/portfolio/parse` (30s). Intelligence routes run on the Node.js runtime (`runtime = "nodejs"`).
+- **Per-Instance Limits**: In-memory rate limits (`src/lib/api/rate-limit.ts`), intelligence caches (`IntelligenceCache`), and usage counters (`IntelligenceUsageTracker`) are scoped per warm serverless instance. They serve as local safety caps, not globally coordinated Treg account balances.
+- **Disabling Treg**: Set `TREG_ENABLED=false` to disable external intelligence without affecting calculators, portfolio services, or Vaathi's deterministic tools.
+- **PWA Artifacts**: Service worker outputs (`public/sw.js`, `public/workbox-*.js`) are generated during `next build` and listed in `.gitignore`.
+
+---
+
+## Security Model
+
+- **Server-Only Credentials**: `TREG_API_KEY` is read exclusively in server-side modules and never exposed to client bundles, API responses, or logs.
+- **Auth & Abuse Controls**: All `/api/intelligence/*` routes enforce Supabase auth (`getAuthenticatedSupabase`), sliding-window rate limiting (`checkRateLimit`), strict Zod schemas (`.strict()` rejecting arbitrary endpoint IDs), and 4 KB request payload caps.
+- **SSRF Protection**: `isSafePublicUrl()` restricts URLs to public `http`/`https` hosts and blocks loopback, private RFC1918, IPv6 local/ULA, and cloud metadata (`169.254.169.254`) addresses. Upstream `fetch()` uses `redirect: "error"` and a 1 MB response cap.
+- **Secret Redaction**: `src/lib/logger.ts` redacts keys matching `authorization`, `apikey`, `token`, `secret`, `password`, and `cookie`.
+- **CSP & Headers**: Strict Content-Security-Policy and standard security headers are configured in `next.config.ts` without `'unsafe-eval'` in production.
+
+---
+
+## Release History
+
+- **v2.6.2 (December 2026)**: Multi-step proof-grounded Vaathi AI with strict free-tier Treg intelligence layer (`src/lib/intelligence/`), prompt-injection sanitization, plain-text Unicode formula formatting, authenticated `/api/intelligence/{search,company,industry,usage}` endpoints, updated OpenAPI 3.0.3 `/docs`, `AppLockGate` dark/light theme sync, blank GoalX `Custom` inflation input, Sikkanam-style What's New sheet, and responsive layout fixes.
+- **v2.6.1 (September 2026)**: SIP vs FD head-to-head simulator, 48-AMC factsheets vault, baseline inflation calibration, and WCAG AA contrast upgrades across dark/light themes.
+- **v2.5.0 (August 2026)**: Client-side encrypted vault, 4-digit passcode lock, Google OAuth sync, and PWA 2.0 install/offline support.
+- **v2.3.0 (July 2026)**: Financial DNA 8-pillar engine, GoalX planner, Portfolio Intelligence, and Beyond FDs guide.
+- **v2.0.0 (June 2026)**: Decision Replay, Rent vs Buy 30-year model, Brent-Dekker XIRR solver, Debt Funds analyzer, and HLV/Child Legacy planners.
+- **v1.8.0 (May 2026)**: Official AMFI NAV integration, fund risk-return analytics, TER drag analyzer, and multi-format portfolio parser.
+- **v1.5.0 (April 2026)**: Union Budget tax regime comparison, sovereign schemes (SSY, EPF, PPF, NPS, NSC, POMIS), FIRE/SWP, HRA, Gratuity, and TDS tools.
+- **v1.2.0 (March 2026)**: Initial Vaathi AI Mentor with pre-LLM guardrails, semantic cache, and multi-model failover.
+- **v1.0.0 (February 2026)**: Initial release with core compounding calculators, FD/RD simulators, and EMI amortization.
+
+---
+
+## Technology Stack
+
+- **Framework**: Next.js 16 (App Router, Webpack) & React 19
+- **Language**: TypeScript 5
+- **Styling**: Tailwind CSS v4 (semantic dark/light CSS variables)
+- **AI Orchestration**: LangChain / LangGraph (`@langchain/groq`, `@langchain/google-genai`), OpenUI
+- **External Intelligence**: Treg gateway (`https://treg.to`), strict free-tier allowlist
+- **Validation**: Zod v4
+- **Auth & Storage**: Supabase SSR & JS SDK
+- **Visualization**: Recharts, Lucide React
+- **PWA**: `@ducanh2912/next-pwa`
+
+---
+
+## Legal Disclaimer
+
+ValarchiX is an educational simulator and analytical tool. It is not a SEBI-registered investment advisor or research analyst and does not issue buy, sell, or hold recommendations. All calculations, simulations, and external research outputs are for informational and educational purposes only. Consult a qualified financial advisor or tax professional before making financial decisions. Full disclosures are available at `/disclaimer` and `/privacy`.
