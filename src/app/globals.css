@@ -835,9 +835,18 @@ code, pre, .font-mono {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Prevent grid children from forcing horizontal overflow on narrow screens */
-.grid > * {
+/* Prevent grid/flex children and form controls from forcing horizontal overflow */
+.grid > *,
+input,
+select,
+textarea {
   min-width: 0;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
 }
 
 html, body {

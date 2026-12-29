@@ -829,7 +829,7 @@ export default function FinancialDnaPage() {
                 <span className="text-heading font-mono text-xs">{Math.round((currentStep / 9) * 100)}% Complete</span>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-9 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 sm:gap-2">
                 {[
                   "1. Profile", "2. Income", "3. Needs", "4. Wants",
                   "5. Emergency", "6. Health", "7. Term", "8. SIP", "9. Review"

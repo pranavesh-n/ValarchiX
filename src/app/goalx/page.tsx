@@ -53,7 +53,7 @@ export default function GoalXPage() {
   const [newGoalCategory, setNewGoalCategory] = useState<GoalCategory>("house");
   const [newGoalCostToday, setNewGoalCostToday] = useState<number>(0);
   const [newGoalTenureYears, setNewGoalTenureYears] = useState<number>(5);
-  const [newGoalCustomInflation, setNewGoalCustomInflation] = useState<number>(6.0);
+  const [newGoalCustomInflation, setNewGoalCustomInflation] = useState<string>("");
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
 
   const currentYear = new Date().getFullYear();
@@ -151,8 +151,9 @@ export default function GoalXPage() {
       return;
     }
     if (!newGoalName.trim() || newGoalCostToday <= 0) return;
+    const parsedCustom = newGoalCustomInflation.trim() === "" ? 0 : Math.max(0, parseFloat(newGoalCustomInflation) || 0);
     const inflationRate = newGoalCategory === "custom"
-      ? (newGoalCustomInflation || 6.0)
+      ? parsedCustom
       : (CATEGORY_INFLATION_DEFAULTS[newGoalCategory] || 6.0);
 
     const newGoal: GoalItem = {
@@ -175,7 +176,7 @@ export default function GoalXPage() {
     setNewGoalName("");
     setNewGoalCostToday(0);
     setNewGoalTenureYears(5);
-    setNewGoalCustomInflation(6.0);
+    setNewGoalCustomInflation("");
     syncToVault(updated);
     setToastMessage(`🎯 New Goal "${newGoal.name}" added to your navigation deck!`);
     setTimeout(() => setToastMessage(null), 4000);
@@ -190,7 +191,7 @@ export default function GoalXPage() {
     setNewGoalName(name);
     setNewGoalCostToday(cost);
     setNewGoalTenureYears(tenure);
-    setNewGoalCustomInflation(inflation);
+    setNewGoalCustomInflation(category === "custom" ? "" : String(inflation));
     setIsAddingNewGoal(true);
   };
 
@@ -491,7 +492,7 @@ export default function GoalXPage() {
                         {activeGoal.customInflationPct ?? 6.0}%
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <input
                         type="number"
                         step="0.1"
@@ -551,7 +552,7 @@ export default function GoalXPage() {
                 <span className="text-[11px] font-bold text-muted-grey uppercase block">
                   Existing Savings / Active Investments (Optional)
                 </span>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-semibold text-muted-grey block mb-1">
                       Already Saved (₹)
@@ -840,7 +841,7 @@ export default function GoalXPage() {
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                         <div className="p-1.5 rounded-xl bg-emerald/15 text-emerald">
                           <Icon className="w-4 h-4" />
                         </div>
@@ -898,8 +899,8 @@ export default function GoalXPage() {
           MODAL: ADD NEW GOAL
          ========================================================================= */}
       {isAddingNewGoal && (
-        <div className="fixed inset-0 bg-navy-bg/80 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-navy-card border border-border-navy rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl space-y-5">
+        <div className="fixed inset-0 bg-navy-bg/80 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto animate-fadeIn">
+          <div className="bg-navy-card border border-border-navy rounded-3xl w-full max-w-lg p-5 sm:p-8 shadow-2xl space-y-5 max-h-[92dvh] overflow-y-auto my-auto">
             <div className="border-b border-border-navy pb-3">
               <span className="text-xs font-bold text-emerald uppercase tracking-wider">New Ambition</span>
               <h3 className="text-xl font-black text-heading mt-0.5">Add Life Goal to Navigation</h3>
@@ -920,7 +921,7 @@ export default function GoalXPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-muted-grey uppercase block mb-1">Category</label>
                   <select
@@ -934,7 +935,7 @@ export default function GoalXPage() {
                     <option value="travel">Travel (6% Infl)</option>
                     <option value="retirement">Retirement (6% Infl)</option>
                     <option value="emergency">Emergency (6% Infl)</option>
-                    <option value="custom">Custom (6% Infl)</option>
+                    <option value="custom">Custom</option>
                   </select>
                 </div>
 
@@ -974,27 +975,28 @@ export default function GoalXPage() {
                         Custom Inflation Rate (% / year)
                       </label>
                       <span className="font-mono font-black text-emerald text-xs">
-                        {newGoalCustomInflation}%
+                        {newGoalCustomInflation.trim() !== "" ? `${newGoalCustomInflation}%` : "Enter rate"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                       <input
                         type="number"
                         step="0.1"
                         min="0"
                         max="30"
+                        placeholder="e.g. 6.5"
                         value={newGoalCustomInflation}
-                        onChange={(e) => setNewGoalCustomInflation(parseFloat(e.target.value) || 0)}
-                        className="w-24 bg-navy-bg border border-border-navy rounded-xl px-3 py-1.5 text-heading font-mono text-xs font-bold focus:outline-none focus:border-emerald"
+                        onChange={(e) => setNewGoalCustomInflation(e.target.value)}
+                        className="w-24 bg-navy-bg border border-border-navy rounded-xl px-3 py-1.5 text-heading font-mono text-xs font-bold focus:outline-none focus:border-emerald placeholder:text-muted-grey/60"
                       />
                       <div className="flex items-center gap-1 overflow-x-auto">
                         {[5, 6, 7, 8, 10, 12].map((pct) => (
                           <button
                             key={pct}
                             type="button"
-                            onClick={() => setNewGoalCustomInflation(pct)}
+                            onClick={() => setNewGoalCustomInflation(String(pct))}
                             className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
-                              newGoalCustomInflation === pct
+                              newGoalCustomInflation !== "" && Number(newGoalCustomInflation) === pct
                                 ? "bg-emerald text-navy-bg border-emerald"
                                 : "bg-navy-bg text-muted-grey border-border-navy hover:text-heading"
                             }`}
@@ -1019,9 +1021,15 @@ export default function GoalXPage() {
               <button
                 type="button"
                 onClick={handleCreateNewGoal}
-                disabled={!newGoalName.trim() || newGoalCostToday <= 0}
+                disabled={
+                  !newGoalName.trim() ||
+                  newGoalCostToday <= 0 ||
+                  (newGoalCategory === "custom" && newGoalCustomInflation.trim() === "")
+                }
                 className={`w-1/2 !text-white font-extrabold text-xs py-3 rounded-xl transition cursor-pointer shadow-lg ${
-                  !newGoalName.trim() || newGoalCostToday <= 0
+                  !newGoalName.trim() ||
+                  newGoalCostToday <= 0 ||
+                  (newGoalCategory === "custom" && newGoalCustomInflation.trim() === "")
                     ? "bg-muted-grey/40 opacity-50 cursor-not-allowed"
                     : "bg-gradient-to-r from-indigo-600 to-emerald hover:opacity-95 shadow-emerald/20"
                 }`}
