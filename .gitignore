@@ -60,4 +60,6 @@ graphify-out/
 strix_runs/
 .playwright-mcp/
 .playwright-cli/
+.playwright/
+.mcp.json
 scratch/
