@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\Pranavesh\\.local\\obscura\\playwright-mcp-obscura.js"
+      ]
+    },
+    "obscura": {
+      "command": "C:\\Users\\Pranavesh\\.local\\obscura\\obscura.exe",
+      "args": [
+        "mcp",
+        "--stealth"
+      ]
+    }
+  }
+}
