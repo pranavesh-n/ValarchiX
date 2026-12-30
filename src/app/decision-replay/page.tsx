@@ -71,7 +71,7 @@ export default function DecisionReplayPage() {
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-heading tracking-tight">Record &amp; Replay Financial Decisions</h1>
           <p className="text-muted-grey text-xs sm:text-sm mt-1">
-            «Record significant financial choices and evaluate expected vs actual outcomes without hindsight bias.»
+            Record significant financial choices and evaluate expected vs actual outcomes without hindsight bias.
           </p>
         </div>
 

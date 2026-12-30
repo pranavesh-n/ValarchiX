@@ -998,7 +998,7 @@ export default function Navigation() {
             </div>
 
             <div className="p-4 border-t border-border-navy bg-navy-bg text-center text-xs text-muted-grey font-semibold">
-              💡 «We don&apos;t tell what to pick, we tell how to pick»
+              &ldquo;We don&apos;t tell what to pick, we tell how to pick&rdquo;
             </div>
           </aside>
         </>

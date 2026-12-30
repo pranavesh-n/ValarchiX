@@ -117,7 +117,7 @@ export default function PortfolioIntelligencePage() {
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-heading tracking-tight">Portfolio X-Ray &amp; Overlap Engine</h1>
           <p className="text-muted-grey text-xs sm:text-sm mt-1">
-            «Deep mutual-fund concentration, underlying stock overlap, and sector exposure diagnostics.»
+            Deep mutual-fund concentration, underlying stock overlap, and sector exposure diagnostics.
           </p>
         </div>
 

@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, Smartphone, Zap, ShieldCheck, Download } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { X, Smartphone, Zap, ShieldCheck, Download, Share, PlusSquare } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
+
+const INSTALLED_KEY = "valarchix_is_installed";
+const SESSION_DISMISSED_KEY = "valarchix_pwa_dismissed_session";
 
 let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
 
@@ -18,66 +21,96 @@ if (typeof window !== "undefined") {
   });
 }
 
+const checkIsStandalone = () => {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    document.referrer.includes("android-app://")
+  );
+};
+
+const isSessionDismissed = () => {
+  try {
+    return sessionStorage.getItem(SESSION_DISMISSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+};
+
 export default function InstallPwaModal() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() => globalDeferredPrompt);
   const [isOpen, setIsOpen] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  const [showInstructions, setShowInstructions] = useState<"none" | "ios" | "manual">("none");
+
+  const handleDismiss = useCallback(() => {
+    try {
+      sessionStorage.setItem(SESSION_DISMISSED_KEY, "true");
+    } catch {}
+    setShowInstructions("none");
+    setIsOpen(false);
+  }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const ua = window.navigator.userAgent.toLowerCase();
+    setIsIOS(/iphone|ipad|ipod/.test(ua) && !(window as Window & { MSStream?: unknown }).MSStream);
+
     // 1. Register Service Worker immediately to satisfy browser PWA criteria
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+    if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((reg) => console.log("ServiceWorker registered:", reg.scope))
         .catch((err) => console.warn("ServiceWorker registration failed:", err));
     }
 
-    // 2. Check if running inside standalone PWA window
-    const checkInstalled = () => {
-      if (typeof window === "undefined") return false;
-
-      const isStandaloneMode =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: window-controls-overlay)").matches ||
-        window.matchMedia("(display-mode: minimal-ui)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        (navigator as any).standalone === true ||
-        document.referrer.includes("android-app://");
-
-      if (isStandaloneMode) {
-        setIsInstalled(true);
-        return true;
+    // 2. Check if running inside standalone PWA window or marked installed
+    const isStandalone = checkIsStandalone();
+    const storedInstalled = (() => {
+      try {
+        return localStorage.getItem(INSTALLED_KEY) === "true";
+      } catch {
+        return false;
       }
+    })();
 
-      // Check stored flag only if no beforeinstallprompt has arrived
-      if (localStorage.getItem("valarchix_is_installed") === "true" && !globalDeferredPrompt) {
-        setIsInstalled(true);
-        return true;
-      }
+    const installed = isStandalone || (storedInstalled && !globalDeferredPrompt);
+    setIsInstalled(installed);
 
-      return false;
-    };
-
-    // 2b. Real-time native OS installation check (Chrome / Edge / Android)
-    if (typeof window !== "undefined" && "navigator" in window && "getInstalledRelatedApps" in navigator) {
-      (navigator as any).getInstalledRelatedApps().then((relatedApps: any[]) => {
-        if (relatedApps && relatedApps.length > 0) {
-          setIsInstalled(true);
-          localStorage.setItem("valarchix_is_installed", "true");
-          window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-        } else if (!window.matchMedia("(display-mode: standalone)").matches) {
-          // App is uninstalled! Clear stale localStorage flag
-          localStorage.removeItem("valarchix_is_installed");
-          setIsInstalled(false);
-          window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-        }
-      }).catch(() => {});
+    // Auto-open once per browser session (matches Panam Dekho & Sikkanam)
+    if (!installed && !isSessionDismissed()) {
+      setIsOpen(true);
     }
 
-    const installed = checkInstalled();
-
-    // Auto-open modal popup is COMPLETELY DISABLED as requested.
-    // PWA install is now exclusively accessible via the Profile/Vault section.
+    // 2b. Real-time native OS installation check (Chrome / Edge / Android)
+    if ("getInstalledRelatedApps" in navigator) {
+      (navigator as Navigator & { getInstalledRelatedApps: () => Promise<unknown[]> })
+        .getInstalledRelatedApps()
+        .then((relatedApps) => {
+          if (Array.isArray(relatedApps) && relatedApps.length > 0) {
+            setIsInstalled(true);
+            setIsOpen(false);
+            try {
+              localStorage.setItem(INSTALLED_KEY, "true");
+            } catch {}
+            window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+          } else if (!checkIsStandalone()) {
+            try {
+              localStorage.removeItem(INSTALLED_KEY);
+            } catch {}
+            setIsInstalled(false);
+            if (!isSessionDismissed()) setIsOpen(true);
+            window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+          }
+        })
+        .catch(() => {});
+    }
 
     // 3. Listen for beforeinstallprompt & appinstalled events for real-time monitoring
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -85,9 +118,15 @@ export default function InstallPwaModal() {
       globalDeferredPrompt = e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
 
-      // beforeinstallprompt firing proves the app is NOT installed! Clear stale state
-      localStorage.removeItem("valarchix_is_installed");
-      setIsInstalled(false);
+      // beforeinstallprompt firing proves the app is NOT installed; clear stale state
+      if (!checkIsStandalone()) {
+        try {
+          localStorage.removeItem(INSTALLED_KEY);
+          sessionStorage.removeItem(SESSION_DISMISSED_KEY);
+        } catch {}
+        setIsInstalled(false);
+        setIsOpen(true);
+      }
       window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
@@ -96,108 +135,114 @@ export default function InstallPwaModal() {
       setIsOpen(false);
       setDeferredPrompt(null);
       globalDeferredPrompt = null;
-      localStorage.setItem("valarchix_is_installed", "true");
+      try {
+        localStorage.setItem(INSTALLED_KEY, "true");
+      } catch {}
       window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+    };
+
+    const handleManualOpen = () => {
+      setShowInstructions("none");
+      setIsOpen(true);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
+    window.addEventListener("valarchix_open_pwa_modal", handleManualOpen);
 
     if (globalDeferredPrompt) {
       setDeferredPrompt(globalDeferredPrompt);
     }
 
-    // 4. Global trigger function for manual header button click
-    (window as any).triggerPwaInstall = async () => {
-      const promptEvent = deferredPrompt || globalDeferredPrompt;
+    // 4. Global trigger function for manual button clicks
+    (window as Window & { triggerPwaInstall?: () => Promise<void> }).triggerPwaInstall = async () => {
+      const promptEvent = globalDeferredPrompt;
       if (promptEvent) {
         try {
           await promptEvent.prompt();
           const choiceResult = await promptEvent.userChoice;
           if (choiceResult.outcome === "accepted") {
             setIsInstalled(true);
-            localStorage.setItem("valarchix_is_installed", "true");
+            try {
+              localStorage.setItem(INSTALLED_KEY, "true");
+            } catch {}
             window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-            setIsOpen(false);
           }
           setDeferredPrompt(null);
           globalDeferredPrompt = null;
+          handleDismiss();
           return;
         } catch (err) {
           console.error("PWA install trigger error:", err);
         }
       }
-
-      // If no native prompt is pending, check if already installed or instruct user
-      if (isInstalled || localStorage.getItem("valarchix_is_installed") === "true") {
-        alert("✅ ValarchiX is already installed on your device!\n\nYou can launch it directly from your Desktop App shortcut, Chrome App Launcher, or Mobile Home Screen.");
-        setIsInstalled(true);
-        localStorage.setItem("valarchix_is_installed", "true");
-        window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-        setIsOpen(false);
-        return;
-      }
-
-      setIsOpen(true);
+      handleManualOpen();
     };
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
+      window.removeEventListener("valarchix_open_pwa_modal", handleManualOpen);
     };
-  }, [isInstalled]);
+  }, [handleDismiss]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleDismiss();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleDismiss]);
 
   const handleInstallClick = async () => {
-    const promptEvent = deferredPrompt || globalDeferredPrompt;
-    if (promptEvent) {
-      try {
-        await promptEvent.prompt();
-        const choiceResult = await promptEvent.userChoice;
-        if (choiceResult.outcome === "accepted") {
-          setIsInstalled(true);
-          localStorage.setItem("valarchix_is_installed", "true");
-          window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-          setIsOpen(false);
-        }
-        setDeferredPrompt(null);
-        globalDeferredPrompt = null;
-      } catch (err) {
-        console.error("PWA install error:", err);
-      }
-    } else {
-      if (isInstalled || localStorage.getItem("valarchix_is_installed") === "true") {
-        alert("✅ ValarchiX is already installed on your device!\n\nLaunch it from your Desktop shortcuts or App menu.");
-        setIsInstalled(true);
-        localStorage.setItem("valarchix_is_installed", "true");
-        window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-        setIsOpen(false);
-      } else {
-        alert(
-          "To install ValarchiX:\n\n" +
-          "• Desktop Chrome/Edge: Click the 'Install' icon [⬇] in your browser address bar.\n" +
-          "• Mobile Chrome/Brave: Tap the ⋮ menu -> 'Add to Home Screen'.\n" +
-          "• iOS Safari: Tap Share -> 'Add to Home Screen'."
-        );
-        // Save installation hint
-        localStorage.setItem("valarchix_is_installed", "true");
-        setIsInstalled(true);
-        window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-        setIsOpen(false);
-      }
+    if (showInstructions !== "none") {
+      handleDismiss();
+      return;
     }
-  };
 
-  const handleDismiss = () => {
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("valarchix_pwa_dismissed_session", "true");
+    if (isIOS) {
+      setShowInstructions("ios");
+      return;
     }
-    setIsOpen(false);
+
+    const promptEvent = deferredPrompt || globalDeferredPrompt;
+    if (!promptEvent) {
+      setShowInstructions("manual");
+      return;
+    }
+
+    try {
+      await promptEvent.prompt();
+      const choiceResult = await promptEvent.userChoice;
+      if (choiceResult.outcome === "accepted") {
+        setIsInstalled(true);
+        try {
+          localStorage.setItem(INSTALLED_KEY, "true");
+        } catch {}
+        window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+      }
+      setDeferredPrompt(null);
+      globalDeferredPrompt = null;
+      handleDismiss();
+    } catch (err) {
+      console.error("PWA install error:", err);
+      handleDismiss();
+    }
   };
 
   if (!isOpen || isInstalled) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Install ValarchiX App"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleDismiss();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+    >
       <div className="relative w-full max-w-md bg-navy-card border border-border-navy rounded-2xl p-6 shadow-2xl space-y-6 text-light-grey">
         {/* Close Button */}
         <button
@@ -221,21 +266,40 @@ export default function InstallPwaModal() {
           </div>
         </div>
 
-        {/* Feature Highlights */}
-        <div className="space-y-3 bg-navy-light/40 p-4 rounded-xl border border-border-navy/80">
-          <div className="flex items-center gap-3 text-xs text-light-grey">
-            <Smartphone size={16} className="text-emerald shrink-0" />
-            <span>Opens instantly — no browser, no tabs</span>
+        {/* Feature Highlights or Platform Instructions */}
+        {showInstructions === "none" ? (
+          <div className="space-y-3 bg-navy-light/40 p-4 rounded-xl border border-border-navy/80">
+            <div className="flex items-center gap-3 text-xs text-light-grey">
+              <Smartphone size={16} className="text-emerald shrink-0" />
+              <span>Opens instantly — no browser, no tabs</span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-light-grey">
+              <Zap size={16} className="text-emerald shrink-0" />
+              <span>100% Client-Side — Fast offline access &amp; caching</span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-light-grey">
+              <ShieldCheck size={16} className="text-emerald shrink-0" />
+              <span>Privacy First — Zero tracking, all data stays local</span>
+            </div>
           </div>
-          <div className="flex items-center gap-3 text-xs text-light-grey">
-            <Zap size={16} className="text-emerald shrink-0" />
-            <span>100% Client-Side — Fast offline access & caching</span>
+        ) : showInstructions === "ios" ? (
+          <div className="space-y-2.5 bg-navy-light/40 p-4 rounded-xl border border-emerald/40 text-xs text-light-grey">
+            <p className="font-semibold text-white">To install on iOS:</p>
+            <p>
+              1. Tap the <Share className="inline w-3.5 h-3.5 mx-0.5 text-emerald" /> <strong>Share</strong> button in Safari.
+            </p>
+            <p>
+              2. Scroll down and select <PlusSquare className="inline w-3.5 h-3.5 mx-0.5 text-emerald" /> <strong>Add to Home Screen</strong>.
+            </p>
           </div>
-          <div className="flex items-center gap-3 text-xs text-light-grey">
-            <ShieldCheck size={16} className="text-emerald shrink-0" />
-            <span>Privacy First — Zero tracking, all data stays local</span>
+        ) : (
+          <div className="space-y-2 bg-navy-light/40 p-4 rounded-xl border border-emerald/40 text-xs text-light-grey">
+            <p className="font-semibold text-white">To install ValarchiX:</p>
+            <p>
+              Open your browser menu (<strong>⋮</strong> or <strong>Share</strong>) and select <strong>Install App</strong> or <strong>Add to Home Screen</strong>.
+            </p>
           </div>
-        </div>
+        )}
 
         {/* Action Buttons */}
         <div className="space-y-2 pt-2">
@@ -244,7 +308,7 @@ export default function InstallPwaModal() {
             className="w-full py-3 px-4 bg-emerald text-[#030a16] font-black rounded-xl hover:bg-emerald/90 text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald/20 cursor-pointer"
           >
             <Download size={16} />
-            Install App
+            {showInstructions !== "none" ? "Got it" : "Install App"}
           </button>
           <button
             onClick={handleDismiss}

@@ -2354,7 +2354,7 @@ export default function FinancialDnaPage() {
             </div>
 
             <p className="text-xs text-light-grey leading-relaxed">
-              «₹1 Crore today does NOT have the same purchasing power 20 years from now.» Financial DNA evaluates long-term goals using inflation-adjusted future values.
+              &ldquo;₹1 Crore today does NOT have the same purchasing power 20 years from now.&rdquo; Financial DNA evaluates long-term goals using inflation-adjusted future values.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-navy-bg p-4 rounded-2xl border border-border-navy">

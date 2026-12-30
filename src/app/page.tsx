@@ -157,7 +157,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-sm sm:text-base text-muted-grey leading-relaxed">
-              &laquo;We don&apos;t tell what to pick, we tell how to pick&raquo; &mdash; deterministic intelligence, inflation-proof roadmaps, and zero-knowledge client-side encryption.
+              &ldquo;We don&apos;t tell what to pick, we tell how to pick&rdquo; &mdash; deterministic intelligence, inflation-proof roadmaps, and zero-knowledge client-side encryption.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">

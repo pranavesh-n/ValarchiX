@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
 import InstallPwaModal from "@/components/InstallPwaModal";
+import MobileInstallBanner from "@/components/MobileInstallBanner";
 import AppLockGate from "@/components/AppLockGate";
 import { SellWithBoostBadge } from "@/components/SellWithBoostBadge";
 
@@ -89,6 +90,8 @@ export default function RootLayout({
               </div>
             </footer>
           </div>
+          <InstallPwaModal />
+          <MobileInstallBanner />
         </AppLockGate>
       </body>
     </html>
