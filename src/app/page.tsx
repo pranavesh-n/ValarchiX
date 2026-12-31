@@ -139,8 +139,14 @@ export default function HomePage() {
           HERO PRESENTATION SECTION
           ========================================================================= */}
       <section className="bg-navy-card border border-border-navy rounded-3xl p-6 sm:p-10 md:p-12 shadow-2xl relative overflow-hidden space-y-6">
-        <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-500/5 dark:bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-500/5 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div
+          className="absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl pointer-events-none bg-emerald-500/5 dark:bg-emerald-500/15"
+          style={{ borderRadius: "9999px", filter: "blur(64px)" }}
+        ></div>
+        <div
+          className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl pointer-events-none bg-indigo-500/5 dark:bg-indigo-500/15"
+          style={{ borderRadius: "9999px", filter: "blur(64px)" }}
+        ></div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           

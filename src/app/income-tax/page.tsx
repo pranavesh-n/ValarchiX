@@ -199,8 +199,8 @@ export default function IncomeTaxCalculator() {
 
               {/* 80C */}
               <div className="space-y-1">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-muted-grey">Sec 80C (PPF, ELSS, EPF)</span>
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-muted-grey min-w-0">Sec 80C (PPF, ELSS, EPF)</span>
                   <NumericInput
                     value={sec80C}
                     onChange={setSec80C}
@@ -527,7 +527,7 @@ export default function IncomeTaxCalculator() {
       <div className="p-6 rounded-2xl border border-border-navy bg-navy-card/45 space-y-4">
         <button 
           onClick={() => setShowAudit(!showAudit)} 
-          className="w-full flex justify-between items-center text-sm font-bold text-white hover:text-emerald transition-colors cursor-pointer"
+          className="w-full flex justify-between items-center text-sm font-bold text-heading hover:text-emerald transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
             <HelpCircle className="text-emerald" size={18} />

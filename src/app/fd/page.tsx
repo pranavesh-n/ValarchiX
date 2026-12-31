@@ -732,7 +732,7 @@ export default function FixedDepositCalculator() {
                   <button
                     type="button"
                     onClick={() => setInterestRate(7.0)}
-                    className="text-[9px] font-bold text-white border border-border-navy bg-navy-light/40 hover:bg-navy-light px-2 py-0.5 rounded transition-all cursor-pointer"
+                    className="text-[9px] font-bold text-heading border border-border-navy bg-navy-light/40 hover:bg-navy-light px-2 py-0.5 rounded transition-all cursor-pointer"
                   >
                     Bank FD Avg (7.0%)
                   </button>
@@ -1502,7 +1502,7 @@ export default function FixedDepositCalculator() {
           <div className="p-6 rounded-2xl border border-border-navy bg-navy-card/45 space-y-4">
             <button
               onClick={() => setShowAudit(!showAudit)}
-              className="w-full flex justify-between items-center text-sm font-bold text-white hover:text-emerald transition-colors cursor-pointer"
+              className="w-full flex justify-between items-center text-sm font-bold text-heading hover:text-emerald transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
                 <HelpCircle className="text-emerald" size={18} />

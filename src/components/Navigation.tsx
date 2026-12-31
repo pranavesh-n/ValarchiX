@@ -440,7 +440,10 @@ export default function Navigation() {
               <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl overflow-hidden shadow-md ring-1 ring-border-navy/80 bg-slate-950 flex items-center justify-center group-hover:scale-105 group-hover:ring-emerald/40 transition-all duration-200">
                 <img src="/logo.svg" alt="ValarchiX" className="h-full w-full object-contain" />
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald ring-2 ring-navy-bg"></span>
+              <span
+                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald ring-2 ring-navy-bg"
+                style={{ borderRadius: "9999px" }}
+              ></span>
             </div>
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-black tracking-tight text-heading flex items-center gap-1 group-hover:text-emerald transition-colors">

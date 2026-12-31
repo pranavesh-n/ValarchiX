@@ -391,7 +391,10 @@ export default function ProfilePage() {
 
       {/* Main Profile Identity Card (Sikkanam Layout) */}
       <div className="card-tile-neutral rounded-3xl p-6 sm:p-8 text-center space-y-4 border relative overflow-hidden shadow-xl">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald/10 rounded-full blur-3xl pointer-events-none" />
+        <div
+          className="absolute top-0 right-0 w-32 h-32 bg-emerald/10 rounded-full blur-3xl pointer-events-none"
+          style={{ borderRadius: "9999px", filter: "blur(48px)" }}
+        />
         
         {/* User Avatar Circle */}
         <div className="relative inline-block mx-auto">
