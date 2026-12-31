@@ -250,7 +250,7 @@ export default function HomePage() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategoryTab(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer shrink-0 border ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap transition cursor-pointer shrink-0 border ${
                   activeCategoryTab === cat.id
                     ? `${cat.bg} ${cat.color} font-black shadow-sm`
                     : "bg-navy-card/60 text-muted-grey border-border-navy hover:text-heading"

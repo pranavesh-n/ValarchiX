@@ -843,7 +843,7 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => signInWithGoogle("/profile")}
-                  className="bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 dark:border-white/15 text-xs sm:text-sm font-black px-4 py-2 sm:px-5 sm:py-2.5 rounded-full transition shadow-md flex items-center gap-2.5 cursor-pointer inline-flex"
+                  className="bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 dark:border-white/15 text-xs sm:text-sm font-black px-4 py-2 sm:px-5 sm:py-2.5 rounded-full transition shadow-md inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>

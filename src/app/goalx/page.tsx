@@ -238,7 +238,7 @@ export default function GoalXPage() {
             <button
               type="button"
               onClick={() => setViewTab("navigator")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                 viewTab === "navigator"
                   ? "bg-indigo-600 !text-white shadow-sm"
                   : "text-muted-grey hover:text-heading"
@@ -249,7 +249,7 @@ export default function GoalXPage() {
             <button
               type="button"
               onClick={() => setViewTab("portfolio")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                 viewTab === "portfolio"
                   ? "bg-indigo-600 !text-white shadow-sm"
                   : "text-muted-grey hover:text-heading"
@@ -262,7 +262,7 @@ export default function GoalXPage() {
           <button
             type="button"
             onClick={() => handleTriggerAddGoal("house", "", 0, 5, 6.0)}
-            className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-emerald hover:opacity-95 !text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-emerald/20 transition cursor-pointer"
+            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 !text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shadow-lg shadow-indigo-600/20 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Goal
           </button>
@@ -312,7 +312,7 @@ export default function GoalXPage() {
           <button
             type="button"
             onClick={() => handleTriggerAddGoal("house", "", 0, 5, 6.0)}
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-emerald hover:opacity-95 text-white font-extrabold text-sm shadow-xl shadow-emerald/20 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 !text-white font-extrabold text-sm whitespace-nowrap shadow-xl shadow-indigo-600/20 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Your First Goal
           </button>
@@ -1031,7 +1031,7 @@ export default function GoalXPage() {
                   newGoalCostToday <= 0 ||
                   (newGoalCategory === "custom" && newGoalCustomInflation.trim() === "")
                     ? "bg-muted-grey/40 opacity-50 cursor-not-allowed"
-                    : "bg-gradient-to-r from-indigo-600 to-emerald hover:opacity-95 shadow-emerald/20"
+                    : "bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/20"
                 }`}
               >
                 Launch Goal Navigation

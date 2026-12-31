@@ -122,7 +122,7 @@ export default function PortfolioIntelligencePage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="cursor-pointer flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white dark:text-slate-950 px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-lg shadow-cyan-600/20">
+          <label className="cursor-pointer flex items-center gap-2 bg-cyan-700 hover:bg-cyan-600 !text-white px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-lg shadow-cyan-700/20">
             {uploading ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
             ) : (

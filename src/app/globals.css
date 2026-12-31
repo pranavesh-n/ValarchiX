@@ -57,14 +57,14 @@
   --text-muted-color: #334155;    /* Slate-700 rich, clear, readable secondary text */
   --heading-color: #020617;       /* Slate-950 deep contrast */
   --footer-bg-color: #f8fafc;
-  --emerald-color: #059669;       /* Emerald-600 rich, clear, readable */
-  --amber-color: #d97706;         /* Amber-600 warm, deep, readable */
-  --cyan-color: #0284c7;          /* Sky-600 deep, crisp ocean blue */
-  --rose-color: #e11d48;          /* Rose-600 crimson red */
+  --emerald-color: #047857;       /* Emerald-700 WCAG AA (5.48:1 on slate-50) */
+  --amber-color: #b45309;         /* Amber-700 WCAG AA (4.9:1 on slate-50) */
+  --cyan-color: #0369a1;          /* Sky-700 WCAG AA (5.9:1 on slate-50) */
+  --rose-color: #be123c;          /* Rose-700 WCAG AA (6.1:1 on slate-50) */
   --input-bg-unfilled: #f8fafc;
   --input-bg-filled: #ffffff;
   --input-border-unfilled: #cbd5e1;
-  --input-border-filled: #059669;
+  --input-border-filled: #047857;
 }
 
 /* =========================================================================
@@ -110,35 +110,49 @@ body, header, nav, main, footer, aside, section, article, .bg-navy-bg, .bg-navy-
 
 /* Light pastel color adjustments for WCAG AA high contrast on light backgrounds */
 .light .text-cyan-400, .light .text-cyan-300, .light .text-cyan-200 {
-  color: #0284c7 !important; /* Sky-600 */
+  color: #0369a1 !important; /* Sky-700 */
+}
+.light .text-blue-400, .light .text-blue-300, .light .text-blue-200 {
+  color: #1d4ed8 !important; /* Blue-700 */
 }
 .light .text-amber-500, .light .text-amber-400, .light .text-amber-300, .light .text-amber-200 {
-  color: #d97706 !important; /* Amber-600 */
+  color: #b45309 !important; /* Amber-700 */
 }
 .light .text-emerald-400, .light .text-emerald-300, .light .text-emerald-200 {
-  color: #059669 !important; /* Emerald-600 */
+  color: #047857 !important; /* Emerald-700 */
 }
 .light .text-teal-400, .light .text-teal-300, .light .text-teal-200 {
-  color: #0d9488 !important; /* Teal-600 */
+  color: #0f766e !important; /* Teal-700 */
 }
-.light .text-indigo-400, .light .text-indigo-300 {
-  color: #4f46e5 !important; /* Indigo-600 */
+.light .text-indigo-400:not(.bg-indigo-950):not(.bg-indigo-900),
+.light .text-indigo-300:not(.bg-indigo-950):not(.bg-indigo-900) {
+  color: #4338ca !important; /* Indigo-700 */
 }
 .light .text-purple-400, .light .text-purple-300 {
-  color: #7c3aed !important; /* Purple-600 */
+  color: #6d28d9 !important; /* Purple-700 */
 }
 .light .text-rose-400, .light .text-rose-300, .light .text-red-400, .light .text-red-300 {
-  color: #e11d48 !important; /* Rose-600 */
+  color: #be123c !important; /* Rose-700 */
 }
 
-/* Saturated buttons and solid brand chips in Light Mode MUST keep pure white text */
-.light button[class*="bg-emerald"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-indigo"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-blue"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-violet"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-rose"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-red"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
-.light button[class*="bg-amber"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]),
+/* Saturated SOLID buttons and brand chips in Light Mode keep pure white text.
+   Uses exact class selectors (never substring [class*="bg-*"]) so pale shades
+   like bg-emerald-50 and hover classes like hover:bg-rose-950/30 are never hit. */
+.light button.bg-emerald,
+.light button.bg-emerald-600,
+.light button.bg-emerald-700,
+.light button.bg-indigo-600,
+.light button.bg-indigo-700,
+.light button.bg-blue-600,
+.light button.bg-blue-700,
+.light button.bg-violet-600,
+.light button.bg-violet-700,
+.light button.bg-rose-600,
+.light button.bg-rose-700,
+.light button.bg-red-600,
+.light button.bg-red-700,
+.light button.bg-teal-600,
+.light button.bg-teal-700,
 .light .bg-emerald:not([class*="/"]),
 .light .bg-indigo-600:not([class*="/"]),
 .light .bg-teal-600:not([class*="/"]),
@@ -147,10 +161,21 @@ body, header, nav, main, footer, aside, section, article, .bg-navy-bg, .bg-navy-
   color: #ffffff !important;
 }
 
-.light button[class*="bg-emerald"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]) *,
-.light button[class*="bg-indigo"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]) *,
-.light button[class*="bg-blue"]:not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]) * {
+.light button.bg-emerald *,
+.light button.bg-emerald-600 *,
+.light button.bg-indigo-600 *,
+.light button.bg-blue-600 *,
+.light button.bg-rose-600 * {
   color: inherit;
+}
+
+.light button.bg-amber-400,
+.light button.bg-amber-500 {
+  color: #020617 !important;
+}
+.light button.bg-amber-400 *,
+.light button.bg-amber-500 * {
+  color: #020617 !important;
 }
 
 .light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -431,22 +456,24 @@ body, header, nav, main, footer, aside, section, article, .bg-navy-bg, .bg-navy-
 }
 
 .light .bg-emerald:not([class*="/"]),
-.light [class*="bg-emerald"]:not([class*="/"]) {
-  background-color: #059669 !important;
+.light .bg-emerald-600:not([class*="/"]),
+.light .bg-emerald-700:not([class*="/"]) {
+  background-color: #047857 !important;
   color: #ffffff !important;
 }
 .light .bg-emerald:not([class*="/"]) *,
-.light [class*="bg-emerald"]:not([class*="/"]) * {
+.light .bg-emerald-600:not([class*="/"]) *,
+.light .bg-emerald-700:not([class*="/"]) * {
   color: #ffffff !important;
 }
 
 .light .bg-cyan-400:not([class*="/"]),
-.light [class*="bg-cyan-400"]:not([class*="/"]) {
-  background-color: #0284c7 !important;
+.light .bg-cyan-500:not([class*="/"]) {
+  background-color: #0369a1 !important;
   color: #ffffff !important;
 }
 .light .bg-cyan-400:not([class*="/"]) *,
-.light [class*="bg-cyan-400"]:not([class*="/"]) * {
+.light .bg-cyan-500:not([class*="/"]) * {
   color: #ffffff !important;
 }
 
@@ -566,7 +593,7 @@ label,
 .light .text-cyan-300,
 .light [class~="text-cyan-400"],
 .light [class~="text-cyan-300"] {
-  color: #0284c7 !important; /* sky-600 */
+  color: #0369a1 !important; /* sky-700 */
 }
 
 .light .text-sky-400,
@@ -582,7 +609,7 @@ label,
 .light .text-green-400,
 .light [class~="text-emerald-400"],
 .light [class~="text-emerald-300"] {
-  color: #059669 !important; /* emerald-600 */
+  color: #047857 !important; /* emerald-700 */
 }
 
 .light .text-red-400,
@@ -593,9 +620,9 @@ label,
   color: #be123c !important; /* rose-700 */
 }
 
-.light .text-indigo-400,
-.light .text-indigo-300,
-.light [class~="text-indigo-400"] {
+.light .text-indigo-400:not(.bg-indigo-950):not(.bg-indigo-900),
+.light .text-indigo-300:not(.bg-indigo-950):not(.bg-indigo-900),
+.light [class~="text-indigo-400"]:not(.bg-indigo-950):not(.bg-indigo-900) {
   color: #4338ca !important; /* indigo-700 */
 }
 
