@@ -4,6 +4,15 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  PWA_STATUS_EVENT,
+  detectRelatedAppsInstalled,
+  getDeferredInstallPrompt,
+  isPwaInstalledSync,
+  isStandaloneMode,
+  openPwaInstallFlow,
+  setInstalledFlag,
+} from "@/lib/pwa";
+import {
   Home,
   Layers,
   Shield,
@@ -273,65 +282,54 @@ export default function Navigation() {
 
     const checkPwa = () => {
       if (typeof window === "undefined") return;
-      const isStandalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: minimal-ui)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        window.matchMedia("(display-mode: window-controls-overlay)").matches ||
-        (navigator as unknown as { standalone?: boolean }).standalone === true;
-
-      if (isStandalone) {
-        localStorage.setItem("valarchix_is_installed", "true");
-        setIsPwaInstalled(true);
+      const installed = isPwaInstalledSync();
+      setIsPwaInstalled(installed);
+      if (isStandaloneMode()) {
         setCanInstallPwa(false);
         return;
       }
-
-      if (localStorage.getItem("valarchix_is_installed") === "true") {
-        setIsPwaInstalled(true);
-      } else {
-        setIsPwaInstalled(false);
+      if (installed) {
+        setCanInstallPwa(false);
+      } else if (getDeferredInstallPrompt()) {
+        setCanInstallPwa(true);
       }
 
-      if ("getInstalledRelatedApps" in navigator) {
-        (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
-          .getInstalledRelatedApps()
-          .then((apps) => {
-            if (Array.isArray(apps) && apps.length > 0) {
-              localStorage.setItem("valarchix_is_installed", "true");
-              setIsPwaInstalled(true);
-              setCanInstallPwa(false);
-            }
-          })
-          .catch(() => {
-            // Browser denied or unsupported; keep existing state
-          });
-      }
+      void detectRelatedAppsInstalled().then((related) => {
+        if (related === null) return;
+        if (related) {
+          setInstalledFlag(true, false);
+          setIsPwaInstalled(true);
+          setCanInstallPwa(false);
+        } else if (!isStandaloneMode()) {
+          setInstalledFlag(false, false);
+          setIsPwaInstalled(false);
+        }
+      });
     };
 
     const onAppInstalled = () => {
-      localStorage.setItem("valarchix_is_installed", "true");
+      setInstalledFlag(true);
       setIsPwaInstalled(true);
       setCanInstallPwa(false);
-      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
     const onBeforeInstallPrompt = () => {
       // Browser only fires beforeinstallprompt when the PWA is NOT currently installed
-      localStorage.removeItem("valarchix_is_installed");
+      setInstalledFlag(false);
       setIsPwaInstalled(false);
       setCanInstallPwa(true);
-      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
     checkPwa();
-    window.addEventListener("valarchix_pwa_status_change", checkPwa);
+    window.addEventListener(PWA_STATUS_EVENT, checkPwa);
     window.addEventListener("appinstalled", onAppInstalled);
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("storage", checkPwa);
     return () => {
-      window.removeEventListener("valarchix_pwa_status_change", checkPwa);
+      window.removeEventListener(PWA_STATUS_EVENT, checkPwa);
       window.removeEventListener("appinstalled", onAppInstalled);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("storage", checkPwa);
       subscription.unsubscribe();
     };
   }, [pathname]);
@@ -412,7 +410,7 @@ export default function Navigation() {
   };
 
   const handleInstallPwa = () => {
-    window.dispatchEvent(new Event("valarchix_open_pwa_modal"));
+    openPwaInstallFlow();
   };
 
   const closeDrawer = () => {

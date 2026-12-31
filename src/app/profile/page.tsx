@@ -4,6 +4,14 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  PWA_STATUS_EVENT,
+  detectRelatedAppsInstalled,
+  isPwaInstalledSync,
+  isStandaloneMode,
+  openPwaInstallFlow,
+  setInstalledFlag,
+} from "@/lib/pwa";
+import {
   Lock,
   Key,
   Trash2,
@@ -185,32 +193,24 @@ export default function ProfilePage() {
         console.warn("Failed to load DNA & goals records:", err);
       }
 
-      // Check PWA Installation (all standalone display modes, cached flag, and getInstalledRelatedApps)
-      const isStandalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: minimal-ui)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        window.matchMedia("(display-mode: window-controls-overlay)").matches ||
-        (navigator as unknown as { standalone?: boolean }).standalone === true;
-      if (isStandalone) {
-        localStorage.setItem("valarchix_is_installed", "true");
-        setIsPwaInstalled(true);
-      } else {
-        setIsPwaInstalled(localStorage.getItem("valarchix_is_installed") === "true");
-        if ("getInstalledRelatedApps" in navigator) {
-          (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
-            .getInstalledRelatedApps()
-            .then((apps) => {
-              if (Array.isArray(apps) && apps.length > 0) {
-                localStorage.setItem("valarchix_is_installed", "true");
-                setIsPwaInstalled(true);
-              }
-            })
-            .catch(() => {
-              // Ignore unsupported browser errors
-            });
+      // Check PWA Installation via shared real-time detector
+      const syncPwaStatus = () => {
+        const installed = isPwaInstalledSync();
+        setIsPwaInstalled(installed);
+        if (!isStandaloneMode()) {
+          void detectRelatedAppsInstalled().then((related) => {
+            if (related === null) return;
+            if (related) {
+              setInstalledFlag(true, false);
+              setIsPwaInstalled(true);
+            } else {
+              setInstalledFlag(false, false);
+              setIsPwaInstalled(false);
+            }
+          });
         }
-      }
+      };
+      syncPwaStatus();
     }
     loadData();
 
@@ -231,9 +231,19 @@ export default function ProfilePage() {
       loadData();
     });
 
+    const handlePwaStatusChange = () => setIsPwaInstalled(isPwaInstalledSync());
+    window.addEventListener(PWA_STATUS_EVENT, handlePwaStatusChange);
+    window.addEventListener("appinstalled", handlePwaStatusChange);
+    window.addEventListener("beforeinstallprompt", handlePwaStatusChange);
+    window.addEventListener("storage", handlePwaStatusChange);
+
     return () => {
       subscription.unsubscribe();
       window.removeEventListener("valarchix_theme_changed", handleThemeEvent);
+      window.removeEventListener(PWA_STATUS_EVENT, handlePwaStatusChange);
+      window.removeEventListener("appinstalled", handlePwaStatusChange);
+      window.removeEventListener("beforeinstallprompt", handlePwaStatusChange);
+      window.removeEventListener("storage", handlePwaStatusChange);
     };
   }, []);
 
@@ -758,7 +768,7 @@ export default function ProfilePage() {
               if (isPwaInstalled) {
                 showToast("ValarchiX standalone app is active");
               } else {
-                window.dispatchEvent(new Event("valarchix_install_prompt"));
+                openPwaInstallFlow();
                 showToast("Opening app install prompt...");
               }
             }}

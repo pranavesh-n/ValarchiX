@@ -2,42 +2,24 @@
 
 import { useState, useEffect } from "react";
 import { Download, X } from "lucide-react";
-
-const INSTALLED_KEY = "valarchix_is_installed";
-const BANNER_DISMISSED_KEY = "valarchix_pwa_banner_dismissed_session";
-
-const checkIsStandalone = () => {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
-    window.matchMedia("(display-mode: minimal-ui)").matches ||
-    window.matchMedia("(display-mode: fullscreen)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    document.referrer.includes("android-app://")
-  );
-};
-
-const isAlreadyInstalled = () => {
-  if (checkIsStandalone()) return true;
-  try {
-    return localStorage.getItem(INSTALLED_KEY) === "true";
-  } catch {
-    return false;
-  }
-};
+import {
+  PWA_BANNER_DISMISSED_KEY,
+  PWA_STATUS_EVENT,
+  isPwaInstalledSync,
+  openPwaInstallFlow,
+} from "@/lib/pwa";
 
 export default function MobileInstallBanner() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     const syncVisibility = () => {
-      if (isAlreadyInstalled()) {
+      if (isPwaInstalledSync()) {
         setIsVisible(false);
         return;
       }
       try {
-        if (sessionStorage.getItem(BANNER_DISMISSED_KEY) === "true") {
+        if (sessionStorage.getItem(PWA_BANNER_DISMISSED_KEY) === "true") {
           setIsVisible(false);
           return;
         }
@@ -49,40 +31,35 @@ export default function MobileInstallBanner() {
     };
 
     const handleBeforeInstallPrompt = () => {
-      try {
-        sessionStorage.removeItem(BANNER_DISMISSED_KEY);
-      } catch {}
+      // Do not clear PWA_BANNER_DISMISSED_KEY; respect dismissal for the current session
       syncVisibility();
     };
 
     syncVisibility();
-    window.addEventListener("valarchix_pwa_status_change", syncVisibility);
+    window.addEventListener(PWA_STATUS_EVENT, syncVisibility);
     window.addEventListener("appinstalled", syncVisibility);
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("storage", syncVisibility);
     window.addEventListener("resize", syncVisibility);
 
     return () => {
-      window.removeEventListener("valarchix_pwa_status_change", syncVisibility);
+      window.removeEventListener(PWA_STATUS_EVENT, syncVisibility);
       window.removeEventListener("appinstalled", syncVisibility);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("storage", syncVisibility);
       window.removeEventListener("resize", syncVisibility);
     };
   }, []);
 
   const handleDismiss = () => {
     try {
-      sessionStorage.setItem(BANNER_DISMISSED_KEY, "true");
+      sessionStorage.setItem(PWA_BANNER_DISMISSED_KEY, "true");
     } catch {}
     setIsVisible(false);
   };
 
   const handleInstallClick = () => {
-    const trigger = (window as Window & { triggerPwaInstall?: () => Promise<void> }).triggerPwaInstall;
-    if (trigger) {
-      void trigger();
-    } else {
-      window.dispatchEvent(new Event("valarchix_open_pwa_modal"));
-    }
+    openPwaInstallFlow();
   };
 
   if (!isVisible) return null;

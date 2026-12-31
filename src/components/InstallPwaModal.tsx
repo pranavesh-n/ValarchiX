@@ -2,56 +2,91 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { X, Smartphone, Zap, ShieldCheck, Download, Share, PlusSquare } from "lucide-react";
+import {
+  BeforeInstallPromptEvent,
+  PWA_INSTALLED_KEY,
+  PWA_SESSION_DISMISSED_KEY,
+  PWA_BANNER_DISMISSED_KEY,
+  PWA_STATUS_EVENT,
+  PWA_OPEN_MODAL_EVENT,
+  getDeferredInstallPrompt,
+  setDeferredInstallPrompt,
+  isStandaloneMode,
+  isPwaInstalledSync,
+  setInstalledFlag,
+  detectRelatedAppsInstalled,
+} from "@/lib/pwa";
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+const CACHE_VERSION_KEY = "valarchix_pwa_cache_v";
+const CACHE_VERSION = "2026-12-31-v1";
 
-const INSTALLED_KEY = "valarchix_is_installed";
-const SESSION_DISMISSED_KEY = "valarchix_pwa_dismissed_session";
-
-let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
-
-// Catch beforeinstallprompt as early as possible on window load
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    globalDeferredPrompt = e as BeforeInstallPromptEvent;
-  });
-}
-
-const checkIsStandalone = () => {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
-    window.matchMedia("(display-mode: minimal-ui)").matches ||
-    window.matchMedia("(display-mode: fullscreen)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    document.referrer.includes("android-app://")
-  );
-};
+let hasAutoOpenedInMemory = false;
 
 const isSessionDismissed = () => {
+  if (hasAutoOpenedInMemory) return true;
   try {
-    return sessionStorage.getItem(SESSION_DISMISSED_KEY) === "true";
+    return sessionStorage.getItem(PWA_SESSION_DISMISSED_KEY) === "true";
   } catch {
     return false;
   }
 };
 
+const markSessionShown = () => {
+  hasAutoOpenedInMemory = true;
+  try {
+    sessionStorage.setItem(PWA_SESSION_DISMISSED_KEY, "true");
+  } catch {}
+};
+
+// One-time versioned cleanup of stale caches, legacy PWA cookies, and stale install flags.
+// Never touches Supabase auth cookies (sb-*), theme, passcode, or user financial data.
+async function cleanupStalePwaCache(): Promise<boolean> {
+  try {
+    if (localStorage.getItem(CACHE_VERSION_KEY) === CACHE_VERSION) return false;
+    localStorage.setItem(CACHE_VERSION_KEY, CACHE_VERSION);
+  } catch {
+    return false;
+  }
+
+  try {
+    // Clear only legacy non-auth PWA cookies
+    const cookies = document.cookie ? document.cookie.split(";") : [];
+    for (const raw of cookies) {
+      const name = raw.split("=")[0]?.trim();
+      if (name && /^(pwa|valarchix_pwa|install_banner)/i.test(name)) {
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+      }
+    }
+  } catch {}
+
+  try {
+    if (!isStandaloneMode()) {
+      localStorage.removeItem(PWA_INSTALLED_KEY);
+      sessionStorage.removeItem(PWA_SESSION_DISMISSED_KEY);
+      sessionStorage.removeItem(PWA_BANNER_DISMISSED_KEY);
+      hasAutoOpenedInMemory = false;
+    }
+  } catch {}
+
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {}
+
+  return true;
+}
+
 export default function InstallPwaModal() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() => globalDeferredPrompt);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() => getDeferredInstallPrompt());
   const [isOpen, setIsOpen] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [showInstructions, setShowInstructions] = useState<"none" | "ios" | "manual">("none");
 
   const handleDismiss = useCallback(() => {
-    try {
-      sessionStorage.setItem(SESSION_DISMISSED_KEY, "true");
-    } catch {}
+    markSessionShown();
     setShowInstructions("none");
     setIsOpen(false);
   }, []);
@@ -62,83 +97,89 @@ export default function InstallPwaModal() {
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua) && !(window as Window & { MSStream?: unknown }).MSStream);
 
-    // 1. Register Service Worker immediately to satisfy browser PWA criteria
+    const openOncePerSession = () => {
+      if (isSessionDismissed()) return;
+      markSessionShown();
+      setIsOpen(true);
+    };
+
+    // 1. Register Service Worker immediately and check for updates to satisfy PWA criteria
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
-        .then((reg) => console.log("ServiceWorker registered:", reg.scope))
+        .then((reg) => {
+          console.log("ServiceWorker registered:", reg.scope);
+          reg.update().catch(() => {});
+        })
         .catch((err) => console.warn("ServiceWorker registration failed:", err));
     }
 
-    // 2. Check if running inside standalone PWA window or marked installed
-    const isStandalone = checkIsStandalone();
-    const storedInstalled = (() => {
-      try {
-        return localStorage.getItem(INSTALLED_KEY) === "true";
-      } catch {
-        return false;
+    // 2. Run one-time versioned cache/cookie/stale-flag cleanup, then evaluate install state
+    let cancelled = false;
+    cleanupStalePwaCache().then(async (didClean) => {
+      if (cancelled) return;
+
+      const installed = isPwaInstalledSync();
+      setIsInstalled(installed);
+
+      if (didClean) {
+        window.dispatchEvent(new Event(PWA_STATUS_EVENT));
       }
-    })();
 
-    const installed = isStandalone || (storedInstalled && !globalDeferredPrompt);
-    setIsInstalled(installed);
+      // Auto-open once per browser session (matches Panam Dekho & Sikkanam)
+      if (!installed) {
+        openOncePerSession();
+      }
 
-    // Auto-open once per browser session (matches Panam Dekho & Sikkanam)
-    if (!installed && !isSessionDismissed()) {
-      setIsOpen(true);
-    }
+      // 2b. Real-time native OS installation check (Chrome / Edge / Android)
+      const relatedInstalled = await detectRelatedAppsInstalled();
+      if (cancelled || relatedInstalled === null) return;
 
-    // 2b. Real-time native OS installation check (Chrome / Edge / Android)
-    if ("getInstalledRelatedApps" in navigator) {
-      (navigator as Navigator & { getInstalledRelatedApps: () => Promise<unknown[]> })
-        .getInstalledRelatedApps()
-        .then((relatedApps) => {
-          if (Array.isArray(relatedApps) && relatedApps.length > 0) {
-            setIsInstalled(true);
-            setIsOpen(false);
-            try {
-              localStorage.setItem(INSTALLED_KEY, "true");
-            } catch {}
-            window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-          } else if (!checkIsStandalone()) {
-            try {
-              localStorage.removeItem(INSTALLED_KEY);
-            } catch {}
-            setIsInstalled(false);
-            if (!isSessionDismissed()) setIsOpen(true);
-            window.dispatchEvent(new Event("valarchix_pwa_status_change"));
-          }
-        })
-        .catch(() => {});
-    }
+      if (relatedInstalled) {
+        setIsInstalled(true);
+        setIsOpen(false);
+        setInstalledFlag(true);
+      } else if (!isStandaloneMode()) {
+        setInstalledFlag(false);
+        setIsInstalled(false);
+        openOncePerSession();
+      }
+    });
 
-    // 3. Listen for beforeinstallprompt & appinstalled events for real-time monitoring
+    // 3. Listen for beforeinstallprompt, appinstalled, and display-mode changes
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      globalDeferredPrompt = e as BeforeInstallPromptEvent;
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      setDeferredInstallPrompt(promptEvent);
+      setDeferredPrompt(promptEvent);
 
-      // beforeinstallprompt firing proves the app is NOT installed; clear stale state
-      if (!checkIsStandalone()) {
-        try {
-          localStorage.removeItem(INSTALLED_KEY);
-          sessionStorage.removeItem(SESSION_DISMISSED_KEY);
-        } catch {}
+      // beforeinstallprompt firing proves the app is NOT installed; clear stale install flag only
+      if (!isStandaloneMode()) {
+        setInstalledFlag(false);
         setIsInstalled(false);
-        setIsOpen(true);
+        openOncePerSession();
+      } else {
+        window.dispatchEvent(new Event(PWA_STATUS_EVENT));
       }
-      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
     };
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
       setIsOpen(false);
       setDeferredPrompt(null);
-      globalDeferredPrompt = null;
-      try {
-        localStorage.setItem(INSTALLED_KEY, "true");
-      } catch {}
-      window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+      setDeferredInstallPrompt(null);
+      setInstalledFlag(true);
+    };
+
+    const handleDisplayModeChange = () => {
+      const installed = isPwaInstalledSync();
+      setIsInstalled(installed);
+      if (installed) {
+        setIsOpen(false);
+        setInstalledFlag(true);
+      } else {
+        window.dispatchEvent(new Event(PWA_STATUS_EVENT));
+      }
     };
 
     const handleManualOpen = () => {
@@ -146,30 +187,30 @@ export default function InstallPwaModal() {
       setIsOpen(true);
     };
 
+    const standaloneQuery = window.matchMedia("(display-mode: standalone)");
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
-    window.addEventListener("valarchix_open_pwa_modal", handleManualOpen);
+    window.addEventListener(PWA_OPEN_MODAL_EVENT, handleManualOpen);
+    standaloneQuery.addEventListener?.("change", handleDisplayModeChange);
 
-    if (globalDeferredPrompt) {
-      setDeferredPrompt(globalDeferredPrompt);
+    const existingPrompt = getDeferredInstallPrompt();
+    if (existingPrompt) {
+      setDeferredPrompt(existingPrompt);
     }
 
     // 4. Global trigger function for manual button clicks
     (window as Window & { triggerPwaInstall?: () => Promise<void> }).triggerPwaInstall = async () => {
-      const promptEvent = globalDeferredPrompt;
+      const promptEvent = getDeferredInstallPrompt();
       if (promptEvent) {
         try {
           await promptEvent.prompt();
           const choiceResult = await promptEvent.userChoice;
           if (choiceResult.outcome === "accepted") {
             setIsInstalled(true);
-            try {
-              localStorage.setItem(INSTALLED_KEY, "true");
-            } catch {}
-            window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+            setInstalledFlag(true);
           }
           setDeferredPrompt(null);
-          globalDeferredPrompt = null;
+          setDeferredInstallPrompt(null);
           handleDismiss();
           return;
         } catch (err) {
@@ -180,9 +221,11 @@ export default function InstallPwaModal() {
     };
 
     return () => {
+      cancelled = true;
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
-      window.removeEventListener("valarchix_open_pwa_modal", handleManualOpen);
+      window.removeEventListener(PWA_OPEN_MODAL_EVENT, handleManualOpen);
+      standaloneQuery.removeEventListener?.("change", handleDisplayModeChange);
     };
   }, [handleDismiss]);
 
@@ -206,7 +249,7 @@ export default function InstallPwaModal() {
       return;
     }
 
-    const promptEvent = deferredPrompt || globalDeferredPrompt;
+    const promptEvent = deferredPrompt || getDeferredInstallPrompt();
     if (!promptEvent) {
       setShowInstructions("manual");
       return;
@@ -217,13 +260,10 @@ export default function InstallPwaModal() {
       const choiceResult = await promptEvent.userChoice;
       if (choiceResult.outcome === "accepted") {
         setIsInstalled(true);
-        try {
-          localStorage.setItem(INSTALLED_KEY, "true");
-        } catch {}
-        window.dispatchEvent(new Event("valarchix_pwa_status_change"));
+        setInstalledFlag(true);
       }
       setDeferredPrompt(null);
-      globalDeferredPrompt = null;
+      setDeferredInstallPrompt(null);
       handleDismiss();
     } catch (err) {
       console.error("PWA install error:", err);
