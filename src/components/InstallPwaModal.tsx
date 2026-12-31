@@ -18,7 +18,7 @@ import {
 } from "@/lib/pwa";
 
 const CACHE_VERSION_KEY = "valarchix_pwa_cache_v";
-const CACHE_VERSION = "2026-12-31-v1";
+const CACHE_VERSION = "2026-12-31-v2";
 
 let hasAutoOpenedInMemory = false;
 

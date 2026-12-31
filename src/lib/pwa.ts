@@ -29,13 +29,13 @@ export function setDeferredInstallPrompt(event: BeforeInstallPromptEvent | null)
 
 export function isStandaloneMode(): boolean {
   if (typeof window === "undefined") return false;
+  // Do not check document.referrer for "android-app://": Google Search / Discover / Android apps set it in normal browser tabs.
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: window-controls-overlay)").matches ||
     window.matchMedia("(display-mode: minimal-ui)").matches ||
     window.matchMedia("(display-mode: fullscreen)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    document.referrer.includes("android-app://")
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
 }
 
